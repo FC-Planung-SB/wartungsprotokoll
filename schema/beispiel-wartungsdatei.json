@@ -1,0 +1,103 @@
+{
+  "vertrag": {
+    "nr": "MUSTER-00001 (Beispiel)",
+    "standort": "Musterwerk Beispielhausen",
+    "ag": "Musterkunde Energie GmbH (Beispiel)",
+    "an": "Muster Wartungsservice GmbH (Beispiel)"
+  },
+  "antwortTypen": {
+    "status": {
+      "label": "Status",
+      "optionen": [
+        { "id": "io", "label": "iO", "farbe": "good" },
+        { "id": "nio", "label": "n.i.O.", "farbe": "bad" },
+        { "id": "nv", "label": "n.v.", "farbe": "neutral" },
+        { "id": "sonstiges", "label": "sonstiges", "farbe": "neutral" }
+      ]
+    },
+    "range_auslastung": {
+      "label": "Auslastung",
+      "optionen": [
+        { "id": "le50", "label": "≤50%", "farbe": "good" },
+        { "id": "51_80", "label": "51–80%", "farbe": "warn" },
+        { "id": "gt80", "label": ">80%", "farbe": "bad" },
+        { "id": "sonstiges", "label": "sonstiges", "farbe": "neutral" }
+      ]
+    },
+    "aktion": {
+      "label": "Aktion",
+      "optionen": [
+        { "id": "erledigt", "label": "erledigt", "farbe": "good" },
+        { "id": "nerf", "label": "nicht erforderlich", "farbe": "neutral" },
+        { "id": "nv", "label": "n.v.", "farbe": "neutral" },
+        { "id": "sonstiges", "label": "sonstiges", "farbe": "neutral" }
+      ]
+    }
+  },
+  "typen": {
+    "client_windows": {
+      "label": "Client Windows",
+      "felder": [
+        { "id": "arbeitsspeicher", "text": "Arbeitsspeicherauslastung prüfen", "antwortTyp": "range_auslastung" },
+        { "id": "festplatte", "text": "Festplattenkapazität prüfen", "antwortTyp": "range_auslastung" },
+        { "id": "ereignisanzeige", "text": "Windows Ereignisanzeige prüfen", "antwortTyp": "status" },
+        { "id": "update", "text": "Windows Update prüfen und installieren", "antwortTyp": "aktion" }
+      ]
+    },
+    "server_windows": {
+      "label": "Server Windows",
+      "felder": [
+        { "id": "festplatte", "text": "Festplattenkapazität prüfen", "antwortTyp": "range_auslastung" },
+        { "id": "usv", "text": "Gepufferte Stromversorgung (USV) prüfen", "antwortTyp": "status" },
+        { "id": "raid", "text": "RAID-System inkl. Controller-Logs prüfen", "antwortTyp": "status" },
+        { "id": "sicherungsverlauf", "text": "Verlauf der Systemsicherung prüfen", "antwortTyp": "status" },
+        { "id": "update", "text": "Windows Update prüfen und installieren", "antwortTyp": "aktion" }
+      ]
+    }
+  },
+  "assets": [
+    { "id": "client1", "name": "Muster-Client 1", "typ": "client_windows", "techniker": "max_mustermann" },
+    { "id": "client2", "name": "Muster-Client 2", "typ": "client_windows" },
+    { "id": "server1", "name": "Muster-Serverraum / Server 1", "typ": "server_windows", "techniker": "erika_musterfrau" }
+  ],
+  "techniker": [
+    { "id": "max_mustermann", "vorname": "Max", "nachname": "Mustermann" },
+    { "id": "erika_musterfrau", "vorname": "Erika", "nachname": "Musterfrau" }
+  ],
+  "erfassung": {
+    "datum": "2026-12-07",
+    "techniker": "Max Mustermann",
+    "uhrzeitVon": "08:30",
+    "uhrzeitBis": "11:45",
+    "wartungsart": "vor_ort",
+    "ergebnisse": {
+      "client1": {
+        "assetNameCache": "Muster-Client 1",
+        "typLabelCache": "Client Windows",
+        "kommentar": "Gerät läuft stabil.",
+        "felder": {
+          "arbeitsspeicher": { "wert": "le50", "kommentar": "", "wertLabelCache": "≤50%", "wertFarbeCache": "good", "feldTextCache": "Arbeitsspeicherauslastung prüfen" },
+          "festplatte": { "wert": "51_80", "kommentar": "C: 72% belegt", "wertLabelCache": "51–80%", "wertFarbeCache": "warn", "feldTextCache": "Festplattenkapazität prüfen" },
+          "ereignisanzeige": { "wert": "io", "kommentar": "", "wertLabelCache": "iO", "wertFarbeCache": "good", "feldTextCache": "Windows Ereignisanzeige prüfen" },
+          "update": { "wert": "erledigt", "kommentar": "3 Updates installiert, Neustart durchgeführt", "wertLabelCache": "erledigt", "wertFarbeCache": "good", "feldTextCache": "Windows Update prüfen und installieren" }
+        }
+      },
+      "server1": {
+        "assetNameCache": "Muster-Serverraum / Server 1",
+        "typLabelCache": "Server Windows",
+        "abgeschlossen": true,
+        "felder": {
+          "festplatte": { "wert": "le50", "kommentar": "", "wertLabelCache": "≤50%", "wertFarbeCache": "good", "feldTextCache": "Festplattenkapazität prüfen" },
+          "usv": { "wert": "nio", "kommentar": "Batteriewarnung, Tausch empfohlen", "wertLabelCache": "n.i.O.", "wertFarbeCache": "bad", "feldTextCache": "Gepufferte Stromversorgung (USV) prüfen" },
+          "raid": { "wert": "io", "kommentar": "", "wertLabelCache": "iO", "wertFarbeCache": "good", "feldTextCache": "RAID-System inkl. Controller-Logs prüfen" },
+          "sicherungsverlauf": { "wert": null, "kommentar": "Zugang fehlte, beim nächsten Termin prüfen", "wertLabelCache": null, "wertFarbeCache": null, "feldTextCache": "Verlauf der Systemsicherung prüfen" }
+        }
+      }
+    },
+    "allgemein": {
+      "feststellungen": "USV-Batterie an Server 1 austauschen.",
+      "ersatzteile": "ja",
+      "folgetermin": "Q1/2027"
+    }
+  }
+}

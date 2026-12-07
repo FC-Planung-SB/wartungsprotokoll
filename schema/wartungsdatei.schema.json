@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Wartungsdatei",
+  "description": "Maintenance file as saved/loaded by the Wartungsprotokoll tool (button 'Wartungsdatei speichern (.json)'). Contains the definitions (contract, answer types, asset types, assets, technicians) plus the current recording under 'erfassung'. Required for import: 'antwortTypen', 'typen', 'assets'. All IDs are slugs: lowercase a-z, 0-9 and '_' (umlauts transliterated, e.g. 'ä' -> 'ae').",
+  "type": "object",
+  "required": ["vertrag", "antwortTypen", "typen", "assets"],
+  "properties": {
+    "vertrag": { "$ref": "#/$defs/vertrag" },
+    "antwortTypen": {
+      "description": "Answer types, keyed by answer type ID.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/slug" },
+      "additionalProperties": { "$ref": "#/$defs/antwortTyp" }
+    },
+    "typen": {
+      "description": "Asset types (Anlagentypen), keyed by asset type ID.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/slug" },
+      "additionalProperties": { "$ref": "#/$defs/anlagentyp" }
+    },
+    "assets": {
+      "description": "Assets in display order. IDs must be unique.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/asset" }
+    },
+    "techniker": {
+      "description": "Technicians. Optional; defaults to an empty list.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/techniker" },
+      "default": []
+    },
+    "erfassung": { "$ref": "#/$defs/erfassung" }
+  },
+  "$defs": {
+    "slug": {
+      "description": "Technical ID: lowercase letters, digits and underscores.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "farbe": {
+      "description": "Display color/state of an option. Unknown values are rendered as 'neutral'.",
+      "type": "string",
+      "enum": ["good", "warn", "bad", "neutral"]
+    },
+    "vertrag": {
+      "description": "Contract header data.",
+      "type": "object",
+      "properties": {
+        "nr": { "type": "string", "description": "Contract number." },
+        "standort": { "type": "string", "description": "Site/location." },
+        "ag": { "type": "string", "description": "Client (Auftraggeber)." },
+        "an": { "type": "string", "description": "Contractor (Auftragnehmer)." }
+      }
+    },
+    "antwortTyp": {
+      "description": "Answer type: a named set of selectable options.",
+      "type": "object",
+      "required": ["label", "optionen"],
+      "properties": {
+        "label": { "type": "string" },
+        "optionen": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "$ref": "#/$defs/slug", "description": "Option ID, unique within this answer type." },
+              "label": { "type": "string" },
+              "farbe": { "$ref": "#/$defs/farbe" }
+            }
+          }
+        }
+      }
+    },
+    "anlagentyp": {
+      "description": "Asset type: a named checklist of fields.",
+      "type": "object",
+      "required": ["label", "felder"],
+      "properties": {
+        "label": { "type": "string" },
+        "felder": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "text", "antwortTyp"],
+            "properties": {
+              "id": { "$ref": "#/$defs/slug", "description": "Field ID, unique within this asset type." },
+              "text": { "type": "string", "description": "Check item text." },
+              "antwortTyp": { "$ref": "#/$defs/slug", "description": "Reference to a key in 'antwortTypen'." }
+            }
+          }
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "required": ["id", "name", "typ"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "name": { "type": "string" },
+        "typ": { "$ref": "#/$defs/slug", "description": "Reference to a key in 'typen'." },
+        "techniker": { "$ref": "#/$defs/slug", "description": "Optional reference to a technician 'id'." }
+      }
+    },
+    "techniker": {
+      "type": "object",
+      "required": ["id", "vorname", "nachname"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug", "description": "Usually slug of 'vorname_nachname'." },
+        "vorname": { "type": "string" },
+        "nachname": { "type": "string" }
+      }
+    },
+    "erfassung": {
+      "description": "Current maintenance recording (snapshot). Optional; if missing, an empty recording is started.",
+      "type": "object",
+      "properties": {
+        "datum": { "type": "string", "format": "date", "description": "YYYY-MM-DD" },
+        "techniker": { "type": "string", "description": "Full name 'Vorname Nachname' (not the ID) or empty." },
+        "uhrzeitVon": { "type": "string", "pattern": "^$|^([01][0-9]|2[0-3]):[0-5][0-9]$", "description": "HH:MM or empty." },
+        "uhrzeitBis": { "type": "string", "pattern": "^$|^([01][0-9]|2[0-3]):[0-5][0-9]$", "description": "HH:MM or empty." },
+        "wartungsart": { "type": "string", "enum": ["", "remote", "vor_ort"] },
+        "ergebnisse": {
+          "description": "Results keyed by asset ID.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/slug" },
+          "additionalProperties": { "$ref": "#/$defs/assetErgebnis" }
+        },
+        "allgemein": {
+          "type": "object",
+          "properties": {
+            "feststellungen": { "type": "string", "description": "General findings (free text)." },
+            "ersatzteile": { "type": "string", "enum": ["", "ja", "nein"], "description": "Spare parts needed." },
+            "folgetermin": { "type": "string", "description": "Next appointment (free text, e.g. 'Q4/2026')." }
+          }
+        }
+      }
+    },
+    "assetErgebnis": {
+      "description": "Results for one asset. '*Cache' fields hold display texts at recording time, so the protocol stays readable if definitions change later.",
+      "type": "object",
+      "properties": {
+        "assetNameCache": { "type": "string" },
+        "typLabelCache": { "type": "string" },
+        "kommentar": { "type": "string", "description": "General note for this asset." },
+        "abgeschlossen": {
+          "type": "boolean",
+          "default": false,
+          "description": "Maintenance for this asset marked as finished, even if not all fields are answered."
+        },
+        "felder": {
+          "description": "Answers keyed by field ID (see 'typen.<typ>.felder[].id').",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/slug" },
+          "additionalProperties": { "$ref": "#/$defs/feldAntwort" }
+        }
+      }
+    },
+    "feldAntwort": {
+      "type": "object",
+      "properties": {
+        "wert": {
+          "type": ["string", "null"],
+          "description": "Selected option ID of the field's answer type, or null if not answered."
+        },
+        "kommentar": { "type": "string" },
+        "wertLabelCache": { "type": ["string", "null"], "description": "Label of the selected option." },
+        "wertFarbeCache": {
+          "description": "'farbe' of the selected option.",
+          "anyOf": [{ "$ref": "#/$defs/farbe" }, { "type": "null" }]
+        },
+        "feldTextCache": { "type": "string", "description": "Field text at recording time." }
+      }
+    }
+  }
+}

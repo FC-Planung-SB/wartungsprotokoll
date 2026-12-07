@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenschutzerklärung – Wartungsprotokoll</title>
+<!--
+	WICHTIG: Dies ist KEIN fertiger Rechtstext, sondern ein Gerüst mit
+	[BITTE AUSFÜLLEN: ...]-Markierungen. Es wurden bewusst keine
+	Platzhalter-Fantasiedaten eingesetzt.
+
+	Die Beschreibung der technischen Funktionsweise (rein clientseitig,
+	keine Serverübertragung der Nutzdaten) ist faktisch korrekt und kann
+	so stehen bleiben - MUSS aber aktualisiert werden, sobald Google Ads,
+	Analytics oder ein anderer Dienst mit Datenübertragung aktiv wird,
+	da dann personenbezogene Daten (z.B. IP-Adresse) an Dritte übertragen
+	werden. Für den finalen Rechtstext einen Generator wie e-recht24.de
+	oder datenschutz-generator.de nutzen. Diese Datei ersetzt keine
+	Rechtsberatung.
+-->
+<style>
+	:root{
+		--ink:#1c2230; --ink-soft:#5b6474; --paper:#f6f7f5; --panel:#ffffff;
+		--line:#dde1e6; --accent:#0f6e63; --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+	}
+	*{box-sizing:border-box;}
+	html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:var(--sans);}
+	.page{max-width:760px;margin:0 auto;padding:28px 16px 60px;}
+	.back{display:inline-block;margin-bottom:18px;font-size:13px;color:var(--ink-soft);text-decoration:none;}
+	.back:hover{color:var(--accent);}
+	h1{font-size:24px;margin:0 0 20px;border-bottom:2px solid var(--ink);padding-bottom:12px;}
+	h2{font-size:15px;margin:26px 0 8px;}
+	p,li{font-size:14px;line-height:1.6;}
+	ul{padding-left:20px;}
+	.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px;}
+	.todo{color:#b5790a;background:#fbf1dd;border-radius:5px;padding:2px 6px;font-weight:600;}
+	.fact{color:#1e8f5f;background:#e7f6ee;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:700;
+		text-transform:uppercase;letter-spacing:.03em;margin-left:6px;}
+	.hint{font-size:12.5px;color:var(--ink-soft);background:var(--panel);border:1px dashed var(--line);
+		border-radius:8px;padding:12px 14px;margin-top:26px;}
+	.site-footer{max-width:760px;margin:24px auto 0;padding:14px 16px;border-top:1px solid var(--line);
+		display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:12px;color:var(--ink-soft);}
+	.site-footer a{color:var(--ink-soft);text-decoration:none;}
+	.site-footer a:hover{color:var(--accent);text-decoration:underline;}
+</style>
+</head>
+<body>
+<div class="page">
+	<a class="back" href="index.html">&larr; Zurück zum Wartungsprotokoll</a>
+	<h1>Datenschutzerklärung</h1>
+
+	<div class="card">
+		<h2>1. Verantwortlicher</h2>
+		<p><span class="todo">[BITTE AUSFÜLLEN: Name/Firma]</span><br>
+		<span class="todo">[BITTE AUSFÜLLEN: Anschrift]</span><br>
+		E-Mail: <span class="todo">[BITTE AUSFÜLLEN: Kontakt-E-Mail]</span></p>
+	</div>
+
+	<div class="card">
+		<h2>2. Funktionsweise des Tools <span class="fact">Faktisch, kein Platzhalter</span></h2>
+		<p>Das Wartungsprotokoll-Tool läuft vollständig im Browser des Nutzers (clientseitig).
+		Erfasste Wartungsdaten werden ausschließlich lokal verarbeitet und als Datei
+		(JSON/CSV) auf dem Gerät des Nutzers gespeichert bzw. heruntergeladen. Es findet
+		<strong>keine Übertragung dieser Inhalte an einen Server</strong> statt, es gibt kein
+		Backend und keine API-Calls im Zusammenhang mit den erfassten Wartungsdaten.</p>
+		<p><span class="todo">[BITTE AUSFÜLLEN/PRÜFEN: Dieser Absatz muss überarbeitet werden,
+		sobald Google Ads, Analytics oder ein vergleichbarer Dienst eingebunden wird –
+		diese übertragen z.B. die IP-Adresse an Dritte.]</span></p>
+	</div>
+
+	<div class="card">
+		<h2>3. Hosting</h2>
+		<p>Diese Seite wird als statische Website über <strong>Cloudflare Pages</strong>
+		(Cloudflare, Inc.) ausgeliefert. Beim Aufruf der Seite verarbeitet Cloudflare
+		technisch notwendige Verbindungsdaten (u.a. IP-Adresse) zur Auslieferung der
+		Inhalte und aus Sicherheitsgründen.</p>
+		<p><span class="todo">[BITTE AUSFÜLLEN: Verweis auf Cloudflares Datenschutzerklärung
+		und ggf. Auftragsverarbeitungsvertrag (AVV/DPA) ergänzen – aktuelle Links bei
+		Cloudflare prüfen, da sich diese ändern können]</span></p>
+	</div>
+
+	<div class="card">
+		<h2>4. Cookies / lokale Speicherung (Consent-Banner &amp; Auto-Speichern)</h2>
+		<p>Diese Seite verwendet <strong>kein Cookie im klassischen Sinne</strong>, sondern
+		nutzt den <code>localStorage</code> deines Browsers für zwei Zwecke:</p>
+		<ul>
+			<li>Speicherung deiner Entscheidung zum Consent-Banner (Schlüssel
+			<code>wartungsprotokoll_cookie_consent_v1</code>), damit dir der Banner nicht
+			bei jedem Besuch erneut angezeigt wird.</li>
+			<li>Automatische Sicherung deines Arbeitsstands im Wartungsprotokoll-Tool
+			selbst (Schlüssel <code>wartungsprotokoll_autosave_v1</code>) - Vertragsdaten,
+			Anlagentypen, Assets und die laufende Erfassung -, damit bei einem versehentlichen
+			Neuladen der Seite keine Eingaben verloren gehen.</li>
+		</ul>
+		<p>Beide Informationen verbleiben ausschließlich auf deinem Gerät, haben kein
+		Ablaufdatum und werden nicht an einen Server übertragen. Sie bleiben erhalten,
+		bis du den Browser-Speicher für diese Seite manuell leerst.</p>
+	</div>
+
+	<div class="card">
+		<h2>5. Künftige Dienste: Werbung / Google Ads / Spenden-Link</h2>
+		<p><span class="todo">[BITTE AUSFÜLLEN, sobald aktiv: Sobald Google Ads, ein
+		Analyse-Tool oder ein Spenden-Link (z.B. Buy Me a Coffee) eingebunden wird, muss
+		hier ein eigener Abschnitt ergänzt werden – mit Angaben zum Anbieter, Zweck der
+		Verarbeitung, Rechtsgrundlage, ggf. Drittlandtransfer und Widerspruchs-/Opt-out-Links.
+		Der Consent-Banner (assets/cookie-consent.js) ist bereits so vorbereitet, dass eine
+		zusätzliche Kategorie "Marketing" ergänzt werden kann, deren Zustimmung Voraussetzung
+		für das Laden des jeweiligen Skripts ist.]</span></p>
+	</div>
+
+	<div class="card">
+		<h2>6. Deine Rechte</h2>
+		<p>Dir stehen nach der DSGVO grundsätzlich folgende Rechte zu:</p>
+		<ul>
+			<li>Auskunft über die zu deiner Person gespeicherten Daten (Art. 15 DSGVO)</li>
+			<li>Berichtigung unrichtiger Daten (Art. 16 DSGVO)</li>
+			<li>Löschung (Art. 17 DSGVO)</li>
+			<li>Einschränkung der Verarbeitung (Art. 18 DSGVO)</li>
+			<li>Datenübertragbarkeit (Art. 20 DSGVO)</li>
+			<li>Widerspruch gegen die Verarbeitung (Art. 21 DSGVO)</li>
+			<li>Beschwerde bei einer Aufsichtsbehörde</li>
+		</ul>
+		<p>Zur Ausübung dieser Rechte wende dich an: <span class="todo">[BITTE AUSFÜLLEN: Kontakt-E-Mail]</span></p>
+	</div>
+
+	<div class="hint">
+		Dieses Gerüst ersetzt keine Rechtsberatung. Bitte den finalen Text vor dem Livegang mit
+		einem Generator wie <strong>e-recht24.de</strong> oder <strong>datenschutz-generator.de</strong>
+		erstellen bzw. prüfen lassen, insbesondere sobald Google Ads, Analytics und/oder ein
+		Spenden-Link aktiv sind.
+	</div>
+</div>
+
+<footer class="site-footer">
+	<a href="index.html">Zurück zum Tool</a>
+	<span aria-hidden="true">&middot;</span>
+	<a href="impressum.html">Impressum</a>
+	<span aria-hidden="true">&middot;</span>
+	<a href="datenschutz.html">Datenschutz</a>
+</footer>
+
+<script src="assets/cookie-consent.js"></script>
+</body>
+</html>

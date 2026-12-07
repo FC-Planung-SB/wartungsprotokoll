@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#0f6e63">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<title>Wartungsprotokoll</title>
+<style>
+	:root{
+		color-scheme:light;
+		--ink:#1c2230;
+		--ink-soft:#5b6474;
+		--paper:#f6f7f5;
+		--panel:#ffffff;
+		--line:#dde1e6;
+		--accent:#0f6e63;
+		--accent-soft:#e4f2ef;
+		--good:#1e8f5f;
+		--good-bg:#e7f6ee;
+		--warn:#b5790a;
+		--warn-bg:#fbf1dd;
+		--bad:#b3372c;
+		--bad-bg:#fbe9e6;
+		--neutral:#5b6474;
+		--neutral-bg:#eef0f2;
+		--mono:'JetBrains Mono','SFMono-Regular',Consolas,monospace;
+		--sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+	}
+	*{box-sizing:border-box;}
+	html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:var(--sans);}
+	#app{max-width:960px;margin:0 auto;padding:18px 16px 60px;}
+
+	/* Topbar */
+	.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+		border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:14px;}
+	.brand{display:flex;flex-direction:column;gap:2px;}
+	.brand .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--accent);text-transform:uppercase;}
+	.brand h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em;}
+	.topbar .actions{display:flex;gap:8px;flex-wrap:wrap;}
+	button{font-family:var(--sans);font-size:13px;cursor:pointer;border-radius:7px;border:1px solid var(--line);
+		background:var(--panel);color:var(--ink);padding:8px 12px;transition:.12s;}
+	button:hover{border-color:var(--accent);color:var(--accent);}
+	button.primary{background:var(--ink);color:#fff;border-color:var(--ink);}
+	button.primary:hover{background:var(--accent);border-color:var(--accent);color:#fff;}
+	button.ghost{background:transparent;border-color:transparent;color:var(--ink-soft);}
+	button.danger:hover{border-color:var(--bad);color:var(--bad);}
+	button:disabled{opacity:.4;cursor:not-allowed;}
+	input[type=file]{display:none;}
+
+	.filestatus{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);margin-top:2px;}
+	.filestatus b{color:var(--accent);}
+
+	/* Tabs */
+	.tabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--line);}
+	.tabs button{border:none;border-bottom:2px solid transparent;border-radius:0;background:transparent;
+		padding:9px 4px;margin-right:18px;color:var(--ink-soft);font-weight:600;}
+	.tabs button.active{color:var(--ink);border-bottom-color:var(--accent);}
+	.tabs button:hover{color:var(--accent);}
+
+	/* Meta form */
+	.meta-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px;}
+	.meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;}
+	.field{min-width:0;}
+	.field label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;
+		color:var(--ink-soft);margin-bottom:4px;}
+	.field input,.field select,.field textarea{width:100%;max-width:100%;padding:7px 9px;border:1px solid var(--line);
+		border-radius:6px;font-family:var(--sans);font-size:13.5px;background:#fff;color:var(--ink);}
+	.field textarea{resize:vertical;min-height:54px;}
+	/* iOS Safari rendert type=date/time intern als inline-flex mit eigenem
+	   min-width:auto - width:100% allein reicht dort nicht, siehe
+	   https://gomakethings.com/fixing-temporal-input-styling-in-safari/ */
+	.field input[type=date],.field input[type=time]{min-width:0;-webkit-appearance:none;appearance:none;}
+	.radiopill-row{display:flex;gap:6px;flex-wrap:wrap;}
+	.radiopill{border:1px solid var(--line);background:#fff;padding:6px 10px;border-radius:20px;font-size:12.5px;color:var(--ink-soft);}
+	.radiopill.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+	/* Progress */
+	.progress-wrap{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+	.progress-track{flex:1;height:7px;border-radius:4px;background:var(--line);overflow:hidden;}
+	.progress-fill{height:100%;background:var(--accent);transition:width .2s;}
+	.progress-label{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);white-space:nowrap;}
+
+	/* Asset sections */
+	.asset{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden;}
+	.asset-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;cursor:pointer;
+		background:var(--neutral-bg);}
+	.asset-head.status-partial{background:var(--warn-bg);}
+	.asset-head.status-done{background:var(--good-bg);}
+	.asset-head.status-closed{background:repeating-linear-gradient(135deg,var(--good-bg) 0 8px,#cdebdb 8px 16px);}
+	.asset-closed-toggle{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-soft);cursor:pointer;user-select:none;}
+	.asset-closed-toggle input{margin:0;cursor:pointer;}
+	.asset-head .name{font-weight:700;font-size:14px;}
+	.asset-head .typ{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);margin-left:8px;}
+	.asset-head .count{font-family:var(--mono);font-size:11px;color:var(--accent);}
+	.asset-body{padding:4px 14px 10px;}
+	.asset.collapsed .asset-body{display:none;}
+	.chevron{transition:.15s;display:inline-block;}
+	.asset.collapsed .chevron{transform:rotate(-90deg);}
+
+	.feld-row{display:grid;grid-template-columns:1fr;gap:6px;margin:0 -14px;padding:10px 14px;border-top:1px solid var(--line);}
+	.feld-row:first-child{border-top:none;}
+	.feld-row.feld-row-open{background:var(--paper);}
+	.feld-row.feld-row-open:first-child{margin-top:-4px;padding-top:14px;}
+	.feld-row.feld-row-open:last-child{margin-bottom:-10px;padding-bottom:20px;}
+
+	.asset-comment{background:var(--paper);margin:-4px -14px 0;padding:0 14px;}
+	.asset-comment.has-text{background:transparent;}
+	.asset-comment-toggle{display:flex;align-items:center;gap:6px;padding:9px 0;cursor:pointer;
+		font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);}
+	.asset-comment.has-text .asset-comment-toggle{color:var(--ink);}
+	.asset-comment-toggle .chevron{font-size:10px;}
+	.asset-comment.open .asset-comment-toggle .chevron{transform:rotate(90deg);}
+	.asset-comment-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);}
+	.asset-comment textarea{width:100%;min-height:64px;padding:8px 10px;border:1px solid var(--line);
+		border-radius:6px;font-family:var(--sans);font-size:13px;color:var(--ink);resize:vertical;margin-bottom:8px;}
+	.feld-row.feld-row-open .feld-text{color:var(--ink-soft);}
+	.feld-text{font-size:13.5px;font-weight:500;}
+	.feld-controls{display:flex;gap:14px;flex-wrap:wrap;align-items:center;}
+	.opt-group{display:flex;gap:6px;flex-wrap:wrap;}
+	.opt-btn{border:1px solid var(--line);background:#fff;padding:5px 11px;border-radius:16px;font-size:12px;
+		color:var(--ink-soft);font-weight:600;}
+	.opt-btn.selected.good{background:var(--good-bg);border-color:var(--good);color:var(--good);}
+	.opt-btn.selected.warn{background:var(--warn-bg);border-color:var(--warn);color:var(--warn);}
+	.opt-btn.selected.bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad);}
+	.opt-btn.selected.neutral{background:var(--neutral-bg);border-color:var(--neutral);color:var(--ink);}
+	.feld-comment{flex:1;min-width:180px;padding:6px 9px;border:1px solid var(--line);border-radius:6px;font-size:12.5px;}
+
+	.orphan-note{font-size:11px;color:var(--warn);background:var(--warn-bg);border-radius:5px;padding:3px 7px;
+		display:inline-block;margin-top:4px;}
+
+	/* Abschluss */
+	.section-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;
+		color:var(--ink-soft);margin:22px 0 8px;}
+	.section-title-row{display:flex;justify-content:space-between;align-items:center;
+		margin:22px 0 8px;flex-wrap:wrap;gap:8px;}
+	.section-title-row .section-title{margin:0;}
+	.section-actions{display:flex;gap:6px;}
+	.section-actions button{font-size:11.5px;padding:5px 10px;}
+
+	.empty-hint{color:var(--ink-soft);font-size:13.5px;padding:30px 10px;text-align:center;border:1px dashed var(--line);border-radius:10px;}
+
+	.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;
+		padding:10px 18px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;
+		pointer-events:none;transition:.25s;}
+	.toast.show{opacity:1;transform:translate(-50%,-4px);}
+
+	/* Definitionen */
+	.def-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;}
+	.def-card-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+	.def-card-toggle{padding:4px 6px;flex-shrink:0;}
+	.def-card.collapsed .def-card-head{margin-bottom:0;}
+	.def-card.collapsed .def-card-toggle .chevron{transform:rotate(-90deg);}
+	.def-card.collapsed .def-card-body{display:none;}
+	.def-card-head input[type=text]{flex:1;min-width:160px;font-weight:700;font-size:14px;padding:6px 9px;
+		border:1px solid var(--line);border-radius:6px;}
+	.idbadge{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);background:var(--neutral-bg);
+		padding:2px 7px;border-radius:5px;white-space:nowrap;}
+	.opt-edit-list{display:flex;flex-direction:column;gap:6px;}
+	.opt-edit-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+	.opt-edit-main{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;}
+	.opt-edit-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+	.opt-edit-row select{padding:5px 7px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:#fff;width:150px;}
+	.opt-edit-row input[type=text]{flex:1;padding:5px 9px;border:1px solid var(--line);border-radius:6px;font-size:12.5px;}
+	.def-add-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+	.def-add-row input[type=text]{flex:1;min-width:180px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:12.5px;}
+	.def-add-row select{padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:12.5px;background:#fff;}
+	.feld-edit-table{width:100%;border-collapse:collapse;margin-top:4px;}
+	.feld-edit-table th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;
+		color:var(--ink-soft);padding:4px 6px;}
+	.feld-edit-table td{padding:4px 6px;border-top:1px solid var(--line);}
+	.feld-edit-table input[type=text]{width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-size:12.5px;}
+	.feld-edit-table select{padding:5px 7px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:#fff;}
+	.feld-edit-table .row-actions{display:flex;gap:4px;align-items:center;}
+	.drag-handle-cell{width:26px;padding:4px 0 4px 4px;}
+	.drag-handle{display:inline-block;cursor:grab;color:var(--ink-soft);font-size:15px;line-height:1;
+		padding:4px 4px;user-select:none;touch-action:none;}
+	.drag-handle:active{cursor:grabbing;}
+	.dragging{opacity:.4;}
+	.drag-over{box-shadow:inset 0 2px 0 var(--accent);}
+	.opt-edit-row.drag-over,.opt-edit-row.dragging{border-radius:6px;}
+	.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+	.table-scroll table{min-width:480px;}
+
+	/* Mobile */
+	@media (max-width: 640px){
+		#app{padding:14px 12px 60px;}
+		.topbar{flex-direction:column;align-items:stretch;gap:10px;}
+		.topbar .actions{width:100%;}
+		.topbar .actions button{flex:1;}
+		.tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;flex-wrap:nowrap;padding-bottom:2px;}
+		.tabs button{white-space:nowrap;}
+		.meta-grid{grid-template-columns:1fr 1fr;}
+		.def-card-head{align-items:flex-start;}
+		.def-card-head input[type=text]{min-width:0;width:100%;}
+		.def-add-row{flex-direction:column;align-items:stretch;}
+		.def-add-row input,.def-add-row select,.def-add-row button{width:100%;}
+		.feld-controls{gap:8px;}
+		.feld-comment{min-width:0;width:100%;flex:1 1 100%;}
+
+		/* Antworttyp-Optionen: Karte statt Umbruch in beliebiger Reihenfolge */
+		.opt-edit-row{flex-direction:column;align-items:stretch;border:1px solid var(--line);border-radius:8px;padding:8px;}
+		.opt-edit-main{flex-wrap:wrap;}
+		.opt-edit-row select{width:auto;flex:1 1 120px;}
+		.opt-edit-row input[type=text]{flex:1 1 120px;}
+		.opt-edit-actions{justify-content:space-between;margin-top:6px;}
+
+		/* Assets- und Anlagentyp-Prüfpunkt-Tabellen: Karten statt horizontalem Scrollen */
+		.table-scroll .feld-edit-table{min-width:0;}
+		.feld-edit-table,.feld-edit-table thead,.feld-edit-table tbody,.feld-edit-table th,.feld-edit-table td,.feld-edit-table tr{display:block;}
+		.feld-edit-table thead{display:none;}
+		.feld-edit-table tr{position:relative;border:1px solid var(--line);border-radius:8px;padding:10px 10px 10px 34px;margin-bottom:8px;}
+		.feld-edit-table td{border-top:none;padding:5px 0;}
+		.feld-edit-table td[data-label]::before{content:attr(data-label);display:block;font-size:10px;font-weight:700;
+			text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);margin-bottom:2px;}
+		.feld-edit-table select{width:100%;}
+		.feld-edit-table .drag-handle-cell{position:absolute;top:8px;left:2px;width:auto;padding:0;}
+		.feld-edit-table .row-actions{justify-content:flex-end;}
+	}
+	@media (max-width: 420px){
+		.meta-grid{grid-template-columns:1fr;}
+	}
+
+	/* Print */
+	#print-area{display:none;}
+	@media print{
+		#app{display:none;}
+		#print-area{display:block;}
+		body{background:#fff;}
+	}
+	.pp-page{font-family:var(--sans);color:#111;padding:10px;font-size:13px;}
+	.pp-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px;}
+	.pp-head h1{font-size:24px;margin:0;}
+	.pp-head .sub{font-size:13px;color:#444;margin-top:3px;}
+	.pp-meta{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:13px;margin-bottom:14px;}
+	.pp-meta div b{display:block;font-size:11px;text-transform:uppercase;color:#666;letter-spacing:.04em;}
+	.pp-asset{break-inside:avoid;page-break-inside:avoid;}
+	.pp-asset h3{font-size:15.5px;background:#eee;padding:6px 9px;margin:16px 0 6px;border-left:3px solid #111;}
+	.pp-asset-note{font-size:12.5px;background:#f7f7f7;border:1px solid #ddd;border-radius:4px;padding:6px 9px;margin:0 0 8px;white-space:pre-line;}
+	.pp-table{width:100%;border-collapse:collapse;margin-bottom:8px;}
+	.pp-table tr{break-inside:avoid;page-break-inside:avoid;}
+	.pp-table th,.pp-table td{border:1px solid #ccc;padding:6px 8px;font-size:12.5px;text-align:left;vertical-align:top;white-space:pre-line;}
+	.pp-table th{background:#f2f2f2;}
+	.pp-wert{-webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact;font-weight:600;}
+	.pp-symbol{display:inline-block;width:15px;text-align:center;font-weight:700;}
+	.pp-good{background:#e7f6ee;color:#1e8f5f;}
+	.pp-warn{background:#fbf1dd;color:#8a5c06;}
+	.pp-bad{background:#fbe9e6;color:#a12e23;}
+	.pp-neutral{background:#f2f2f2;color:#555;}
+	.pp-sign{display:flex;justify-content:space-between;margin-top:36px;}
+	.pp-closing{break-inside:avoid;page-break-inside:avoid;}
+	.pp-sign div{width:44%;border-top:1px solid #111;padding-top:6px;font-size:12px;color:#444;}
+	.pp-checkbox{display:inline-block;margin:0 10px 4px 0;white-space:nowrap;}
+	.pp-fillline{display:inline-block;border-bottom:1px solid #111;min-width:110px;height:13px;vertical-align:bottom;}
+	.pp-blank-cell{height:30px;}
+	.pp-blank-area{min-height:50px;border:1px solid #ccc;border-radius:4px;margin:6px 0;}
+	.pp-block-check{font-size:12.5px;padding:5px 8px;margin:0 0 8px;background:#f7f7f7;border:1px solid #ddd;border-radius:4px;}
+
+	/* Footer */
+	.site-footer{max-width:960px;margin:24px auto 0;padding:14px 16px;border-top:1px solid var(--line);
+		display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:12px;color:var(--ink-soft);}
+	.site-footer a{color:var(--ink-soft);text-decoration:none;}
+	.site-footer a:hover{color:var(--accent);text-decoration:underline;}
+	@media print{ .site-footer{display:none;} }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<div id="print-area"></div>
+<div class="toast" id="toast"></div>
+
+<footer class="site-footer">
+	<a href="impressum.html">Impressum</a>
+	<span aria-hidden="true">&middot;</span>
+	<a href="datenschutz.html">Datenschutz</a>
+	<span aria-hidden="true">&middot;</span>
+	<span>v1.5</span>
+</footer>
+
+<script>
+/* ============================== DEFAULT-DATEN ============================== */
+/* Diese Struktur wird per JSON-Datei ersetzt/geladen. Dient hier nur als
+   rein fiktives Muster-Beispiel (keine echten Vertrags-/Kundendaten),
+   damit das Tool sofort nutzbar ist. */
+
+function defaultData(){
+	const antwortTypen = {
+		range_auslastung: { label:"Auslastung", optionen:[
+			{id:"le50", label:"\u226450%", farbe:"good"},
+			{id:"51_80", label:"51\u201380%", farbe:"warn"},
+			{id:"gt80", label:">80%", farbe:"bad"},
+			{id:"sonstiges", label:"sonstiges", farbe:"neutral"}
+		]},
+		status: { label:"Status", optionen:[
+			{id:"io", label:"iO", farbe:"good"},
+			{id:"nio", label:"n.i.O.", farbe:"bad"},
+			{id:"nv", label:"n.v.", farbe:"neutral"},
+			{id:"sonstiges", label:"sonstiges", farbe:"neutral"}
+		]},
+		skala: { label:"Bewertung", optionen:[
+			{id:"gut", label:"gut", farbe:"good"},
+			{id:"mittel", label:"mittel", farbe:"warn"},
+			{id:"schlecht", label:"schlecht", farbe:"bad"},
+			{id:"sonstiges", label:"sonstiges", farbe:"neutral"}
+		]},
+		aktion: { label:"Aktion", optionen:[
+			{id:"erledigt", label:"erledigt", farbe:"good"},
+			{id:"nerf", label:"nicht erforderlich", farbe:"neutral"},
+			{id:"nv", label:"n.v.", farbe:"neutral"},
+			{id:"sonstiges", label:"sonstiges", farbe:"neutral"}
+		]}
+	};
+
+	const clientWinFelder = [
+		["arbeitsspeicher","Arbeitsspeicherauslastung pr\u00fcfen","range_auslastung"],
+		["festplatte","Festplattenkapazit\u00e4t pr\u00fcfen","range_auslastung"],
+		["sichtpruefung","Sichtpr\u00fcfung Hardware (Status, LEDs, Staub, etc.)","status"],
+		["geschwindigkeit","Subjektive Geschwindigkeit, Bedienung etc. pr\u00fcfen","skala"],
+		["ereignisanzeige","Windows Ereignisanzeige pr\u00fcfen","status"],
+		["update","Windows Update pr\u00fcfen und installieren","aktion"]
+	];
+	const serverWinFelder = [
+		["arbeitsspeicher","Arbeitsspeicherauslastung pr\u00fcfen","range_auslastung"],
+		["autoupdate","Automatische Updateinstallation deaktivieren/pr\u00fcfen","status"],
+		["festplatte","Festplattenkapazit\u00e4t pr\u00fcfen","range_auslastung"],
+		["usv","Gepufferte Stromversorgung (USV) pr\u00fcfen","status"],
+		["hwlogs","Hardware-Logs pr\u00fcfen","status"],
+		["klima","Klimatisierung pr\u00fcfen","status"],
+		["raid","RAID-System inkl. Controller-Logs pr\u00fcfen","status"],
+		["redundanz","Redundante Stromversorgung (USV und Netzstrom) pr\u00fcfen","status"],
+		["sichtpruefung","Sichtpr\u00fcfung Hardware (Status, LEDs, Staub, etc.)","status"],
+		["geschwindigkeit","Subjektive Geschwindigkeit, Bedienung etc. pr\u00fcfen","skala"],
+		["sicherungsverlauf","Verlauf der Systemsicherung pr\u00fcfen","status"],
+		["ereignisanzeige","Windows Ereignisanzeige pr\u00fcfen","status"],
+		["update","Windows Update pr\u00fcfen und installieren","aktion"]
+	];
+	const winccClientFelder = [
+		["funktion","Funktionsf\u00e4higkeit der Software pr\u00fcfen","status"],
+		["log","Log pr\u00fcfen","status"],
+		["verbindung","Verbindung zu Servern pr\u00fcfen","status"]
+	];
+	const winccServerFelder = [
+		["archive","Archive / Kurven auf Funktion pr\u00fcfen","status"],
+		["dblogs","Datenbank-Logs pr\u00fcfen","status"],
+		["externesicherung","Externe Sicherung pr\u00fcfen","status"],
+		["funktion","Funktionsf\u00e4higkeit der Software pr\u00fcfen","status"],
+		["projektierung","Kontrolle der Projektierung","status"],
+		["log","Log pr\u00fcfen","status"],
+		["lokalesicherung","Lokale Sicherung pr\u00fcfen","status"],
+		["aussenstationen","Verbindung zu allen Au\u00dfenstationen pr\u00fcfen","status"],
+		["systemmeldungen","WinCC Systemmeldungen pr\u00fcfen","status"]
+	];
+
+	const mk = (rows)=>rows.map(([id,text,antwortTyp])=>({id,text,antwortTyp}));
+
+	const typen = {
+		client_windows: { label:"Client Windows", felder: mk(clientWinFelder) },
+		wincc_client: { label:"Software \u2013 WinCC Client", felder: mk(winccClientFelder) },
+		server_windows: { label:"Server Windows", felder: mk(serverWinFelder) },
+		wincc_server: { label:"Software \u2013 WinCC Server", felder: mk(winccServerFelder) }
+	};
+
+	const assets = [
+		{id:"client1", name:"Muster-Client 1", typ:"client_windows"},
+		{id:"client1_wincc", name:"Muster-Client 1 / WinCC Client", typ:"wincc_client"},
+		{id:"server1", name:"Muster-Serverraum / WinCC Server 1", typ:"server_windows"},
+		{id:"server1_wincc", name:"Muster-Serverraum / WinCC Server 1 / WinCC", typ:"wincc_server"},
+		{id:"server2", name:"Muster-Serverraum / WinCC Server 2", typ:"server_windows"},
+		{id:"server2_wincc", name:"Muster-Serverraum / WinCC Server 2 / WinCC", typ:"wincc_server"}
+	];
+
+	return {
+		vertrag: { nr:"MUSTER-00001 (Beispiel)", standort:"Musterwerk Beispielhausen", ag:"Musterkunde Energie GmbH (Beispiel)", an:"Muster Wartungsservice GmbH (Beispiel)" },
+		antwortTypen, typen, assets, techniker: []
+	};
+}
+
+/* ============================== STATUS-FARBEN ============================== */
+/* Farbe kommt aus der Definition selbst (Feld "farbe" je Option in antwortTypen).
+   Kein Mapping im Code \u2013 neue Antwort-Typen/Optionen aus der JSON funktionieren
+   sofort inkl. Farbe, ohne Codeanpassung. G\u00fcltige Werte: good | warn | bad | neutral. */
+const VALID_FARBEN = ["good","warn","bad","neutral"];
+function optClass(opt){
+	return (opt && VALID_FARBEN.includes(opt.farbe)) ? opt.farbe : "neutral";
+}
+
+/* ============================== STATE ============================== */
+/* ============================== AUTO-SPEICHERN ============================== */
+/* Der komplette Arbeitsstand (Definitionen + laufende Erfassung) wird bei
+   jeder Änderung automatisch in localStorage gesichert - ohne Ablaufdatum,
+   bleibt also erhalten, bis der Browser-Speicher für diese Seite explizit
+   geleert wird. Reines Client-Storage, keine Übertragung an einen Server. */
+const AUTOSAVE_KEY = "wartungsprotokoll_autosave_v1";
+function loadAutosave(){
+	try{
+		const raw = localStorage.getItem(AUTOSAVE_KEY);
+		return raw ? JSON.parse(raw) : null;
+	}catch(e){ return null; }
+}
+function saveAutosave(){
+	try{
+		localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({
+			data: state.data,
+			current: state.current,
+			collapsed: state.collapsed,
+			commentOpen: state.commentOpen,
+			collapsedAntwortTyp: state.collapsedAntwortTyp,
+			collapsedAnlagentyp: state.collapsedAnlagentyp
+		}));
+	}catch(e){ /* z.B. Speicher voll oder deaktiviert (Privatmodus) - still ignorieren */ }
+}
+
+const autosaved = loadAutosave();
+let state = autosaved ? {
+	data: autosaved.data,
+	fileName: null,
+	dataModified: true,
+	activeTab: "erfassung",
+	current: autosaved.current || leererEinsatz(),
+	collapsed: autosaved.collapsed || {},
+	commentOpen: autosaved.commentOpen || {},
+	collapsedAntwortTyp: autosaved.collapsedAntwortTyp || {},
+	collapsedAnlagentyp: autosaved.collapsedAnlagentyp || {}
+} : {
+	data: defaultData(),
+	fileName: null,
+	dataModified: false,
+	activeTab: "erfassung",
+	current: leererEinsatz(),
+	collapsed: {},
+	collapsedAntwortTyp: {},
+	collapsedAnlagentyp: {},
+	commentOpen: {}
+};
+
+function leererEinsatz(){
+	return {
+		datum: new Date().toISOString().slice(0,10),
+		techniker: "",
+		uhrzeitVon: "",
+		uhrzeitBis: "",
+		wartungsart: "",
+		ergebnisse: {},
+		allgemein: { feststellungen:"", ersatzteile:"", folgetermin:"" }
+	};
+}
+
+function getAntwort(assetId, feldId){
+	const a = state.current.ergebnisse[assetId];
+	if(!a || !a.felder || !a.felder[feldId]) return null;
+	return a.felder[feldId];
+}
+
+function ensureErgebnisBucket(assetId){
+	if(!state.current.ergebnisse[assetId]){
+		const asset = state.data.assets.find(a=>a.id===assetId);
+		const typ = asset ? state.data.typen[asset.typ] : null;
+		state.current.ergebnisse[assetId] = {
+			assetNameCache: asset ? asset.name : assetId,
+			typLabelCache: typ ? typ.label : "",
+			felder: {}
+		};
+	}
+	return state.current.ergebnisse[assetId];
+}
+
+function setAntwort(assetId, feldId, patch){
+	const asset = state.data.assets.find(a=>a.id===assetId);
+	const typ = asset ? state.data.typen[asset.typ] : null;
+	const feld = typ ? typ.felder.find(f=>f.id===feldId) : null;
+
+	const bucket = ensureErgebnisBucket(assetId).felder;
+	const prev = bucket[feldId] || { wert:null, kommentar:"", wertLabelCache:null, wertFarbeCache:null, feldTextCache: feld?feld.text:feldId };
+	bucket[feldId] = Object.assign({}, prev, patch, { feldTextCache: feld?feld.text:prev.feldTextCache });
+	renderApp();
+}
+
+function getAssetKommentar(assetId){
+	const a = state.current.ergebnisse[assetId];
+	return (a && a.kommentar) || "";
+}
+function setAssetKommentar(assetId, text){
+	ensureErgebnisBucket(assetId).kommentar = text;
+	renderApp();
+}
+function isCommentOpen(assetId){
+	const explicit = state.commentOpen[assetId];
+	if(explicit !== undefined) return explicit;
+	return !!getAssetKommentar(assetId).trim();
+}
+function isAssetAbgeschlossen(assetId){
+	const a = state.current.ergebnisse[assetId];
+	return !!(a && a.abgeschlossen);
+}
+function setAssetAbgeschlossen(assetId, value){
+	ensureErgebnisBucket(assetId).abgeschlossen = !!value;
+	renderApp();
+}
+function toggleComment(assetId){
+	state.commentOpen[assetId] = !isCommentOpen(assetId);
+	renderApp();
+}
+
+/* ============================== RENDER: APP-GERÜST ============================== */
+function renderApp(){
+	saveAutosave();
+	const app = document.getElementById("app");
+	app.innerHTML = `
+		<div class="topbar">
+			<div class="brand">
+				<div class="eyebrow">Wartungsprotokoll</div>
+				<h1>${esc(state.data.vertrag.standort||"Standort")} <span style="color:var(--ink-soft);font-weight:400;">\u2013 ${esc(state.data.vertrag.nr||"")}</span></h1>
+				<div class="filestatus">${state.fileName ? `Wartungsdatei geladen: <b>${esc(state.fileName)}</b> \u00b7 \u00c4nderungen werden zus\u00e4tzlich automatisch lokal gespeichert` : (state.dataModified ? `Keine Datei geladen \u2013 automatisch lokal gespeichert (dieser Browser)` : `Keine Datei geladen \u2013 Beispieldaten aktiv`)}</div>
+			</div>
+			<div class="actions">
+				<button onclick="document.getElementById('fileInput').click()">Wartungsdatei laden</button>
+				<input type="file" id="fileInput" accept="application/json" onchange="onFileLoad(event)">
+				<button onclick="downloadData()" class="primary">Wartungsdatei speichern (.json)</button>
+			</div>
+		</div>
+		<div class="tabs">
+			<button class="${state.activeTab==='erfassung'?'active':''}" onclick="setTab('erfassung')">Erfassung</button>
+			<button class="${state.activeTab==='assets'?'active':''}" onclick="setTab('assets')">Assets (${state.data.assets.length})</button>
+			<button class="${state.activeTab==='vertragsdaten'?'active':''}" onclick="setTab('vertragsdaten')">Vertragsdaten &amp; Einstellungen</button>
+			<button class="${state.activeTab==='antworttypen'?'active':''}" onclick="setTab('antworttypen')">Antworttypen (${Object.keys(state.data.antwortTypen).length})</button>
+			<button class="${state.activeTab==='anlagentypen'?'active':''}" onclick="setTab('anlagentypen')">Anlagentypen (${Object.keys(state.data.typen).length})</button>
+		</div>
+		<div id="tab-content"></div>
+	`;
+	renderTabContent();
+}
+
+function setTab(tab){ state.activeTab = tab; renderApp(); }
+
+function renderTabContent(){
+	const c = document.getElementById("tab-content");
+	if(state.activeTab === "erfassung"){ c.innerHTML = erfassungHTML(); attachErfassungHandlers(); }
+	else if(state.activeTab === "assets"){ c.innerHTML = assetsHTML(); }
+	else if(state.activeTab === "antworttypen"){ c.innerHTML = antworttypenHTML(); }
+	else if(state.activeTab === "anlagentypen"){ c.innerHTML = anlagentypenHTML(); }
+	else { c.innerHTML = vertragHTML(); }
+}
+
+/* ============================== ERFASSUNG ============================== */
+function totalFelderCount(){
+	let n=0;
+	state.data.assets.forEach(a=>{
+		const typ = state.data.typen[a.typ];
+		if(typ) n += typ.felder.length;
+	});
+	return n;
+}
+function beantwortetCount(){
+	let n=0;
+	Object.values(state.current.ergebnisse).forEach(a=>{
+		Object.values(a.felder||{}).forEach(f=>{ if(f.wert) n++; });
+	});
+	return n;
+}
+
+function erfassungHTML(){
+	const total = totalFelderCount();
+	const done = beantwortetCount();
+	const pct = total ? Math.round(done/total*100) : 0;
+
+	let html = `
+	<div class="meta-card">
+		<div class="meta-grid">
+			<div class="field"><label>Datum</label><input type="date" id="f-datum" value="${esc(state.current.datum)}"></div>
+			<div class="field"><label>Techniker/in</label><select id="f-techniker">
+				<option value="" ${!state.current.techniker?"selected":""}>– bitte wählen –</option>
+				${(state.data.techniker||[]).map(t=>{ const name=`${t.vorname} ${t.nachname}`; return `<option value="${escAttr(name)}" ${state.current.techniker===name?"selected":""}>${esc(name)}</option>`; }).join("")}
+			</select></div>
+			<div class="field"><label>Uhrzeit von</label><input type="time" id="f-von" value="${esc(state.current.uhrzeitVon)}"></div>
+			<div class="field"><label>Uhrzeit bis</label><input type="time" id="f-bis" value="${esc(state.current.uhrzeitBis)}"></div>
+		</div>
+		<div class="field" style="margin-top:10px;">
+			<label>Wartungsart</label>
+			<div class="radiopill-row">
+				${["remote","vor_ort"].map(v=>`<div class="radiopill ${state.current.wartungsart===v?'active':''}" onclick="setWartungsart('${v}')">${v==='remote'?'Remote':'Vor Ort'}</div>`).join("")}
+			</div>
+		</div>
+	</div>
+
+	<div class="progress-wrap">
+		<div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+		<div class="progress-label">${done} / ${total} Pr\u00fcfpunkte</div>
+	</div>
+
+	<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+		<button onclick="expandAllAssets()">Alle aufklappen</button>
+		<button onclick="collapseAllAssets()">Alle einklappen</button>
+		${(state.data.techniker||[]).length ? `<select onchange="setFilterTechniker(this.value)" title="Nur Assets eines Technikers anzeigen" style="padding:7px 9px;border:1px solid var(--line);border-radius:7px;font-size:13px;background:#fff;">
+			<option value="">Alle Techniker</option>
+			${state.data.techniker.map(t=>`<option value="${t.id}" ${state.filterTechniker===t.id?"selected":""}>${esc(t.vorname+' '+t.nachname)}</option>`).join("")}
+		</select>` : ""}
+		<button class="ghost" style="margin-left:auto;" onclick="neueWartungStarten()" title="Aktuelle Erfassung leeren, Definitionen bleiben erhalten">Neue Wartung starten</button>
+		<button class="ghost" onclick="printBlankForm()" title="Leeres Formular zum handschriftlichen Ausfüllen vor Ort drucken">Blanko-Formular drucken</button>
+	</div>
+	`;
+
+	state.data.assets.forEach(asset=>{
+		const filterTechnikerAktiv = state.filterTechniker && (state.data.techniker||[]).some(t=>t.id===state.filterTechniker);
+		if(filterTechnikerAktiv && asset.techniker!==state.filterTechniker) return;
+		const typ = state.data.typen[asset.typ];
+		if(!typ){
+			html += `<div class="asset"><div class="asset-head"><span class="name">${esc(asset.name)}</span></div>
+				<div class="asset-body"><p class="orphan-note">${iconWarn()} Typ "${esc(asset.typ)}" nicht in den Definitionen gefunden.</p></div></div>`;
+			return;
+		}
+		const collapsed = !!state.collapsed[asset.id];
+		let assetDone = 0;
+		typ.felder.forEach(f=>{ const a=getAntwort(asset.id,f.id); if(a && a.wert) assetDone++; });
+		const abgeschlossen = isAssetAbgeschlossen(asset.id);
+		const allDone = assetDone===typ.felder.length;
+		/* "Abgeschlossen" marks the asset as finished even with open checks:
+		   always green striped, regardless of progress. */
+		const progressClass = abgeschlossen ? 'status-closed' : (allDone ? 'status-done' : (assetDone===0 ? '' : 'status-partial'));
+		const assetKommentar = getAssetKommentar(asset.id);
+		const hasKommentar = !!assetKommentar.trim();
+		const kommentarOffen = isCommentOpen(asset.id);
+		const assetTechniker = asset.techniker ? (state.data.techniker||[]).find(t=>t.id===asset.techniker) : null;
+
+		html += `<div class="asset ${collapsed?'collapsed':''}" data-asset="${asset.id}">
+			<div class="asset-head ${progressClass}" onclick="toggleAsset('${asset.id}')">
+				<div><span class="chevron">\u25be</span> <span class="name">${esc(asset.name)}</span><span class="typ">${esc(typ.label)}</span></div>
+				<div style="display:flex;align-items:center;gap:10px;">
+					${assetTechniker ? `<span class="idbadge" title="${escAttr(assetTechniker.vorname+' '+assetTechniker.nachname)}">${esc(technikerInitialen(assetTechniker))}</span>` : ""}
+					${hasKommentar ? `<span title="Notiz vorhanden" style="color:var(--accent);display:inline-flex;">${iconMsg()}</span>` : ""}
+					<span class="count">${assetDone}/${typ.felder.length}</span>
+					<label class="asset-closed-toggle" title="Wartung f\u00fcr dieses Asset abgeschlossen, auch wenn nicht alle Pr\u00fcfpunkte beantwortet sind" onclick="event.stopPropagation()">
+						<input type="checkbox" ${abgeschlossen?"checked":""} onchange="setAssetAbgeschlossen('${asset.id}', this.checked)"> Abgeschlossen
+					</label>
+					<button class="ghost" style="padding:3px 8px;font-size:11px;" onclick="event.stopPropagation(); clearAssetEingabe('${asset.id}')" ${state.current.ergebnisse[asset.id]?"":"disabled"}>Leeren</button>
+				</div>
+			</div>
+			<div class="asset-body">
+				<div class="asset-comment ${kommentarOffen?'open':''} ${hasKommentar?'has-text':''}">
+					<div class="asset-comment-toggle" onclick="toggleComment('${asset.id}')">
+						<span class="chevron">\u25b8</span> Notiz ${hasKommentar ? `<span class="asset-comment-dot"></span>` : ""}
+					</div>
+					${kommentarOffen ? `<textarea placeholder="Allgemeine Notiz zu diesem Asset ..." onchange="setAssetKommentar('${asset.id}', this.value)">${esc(assetKommentar)}</textarea>` : ""}
+				</div>`;
+
+		typ.felder.forEach(feld=>{
+			const antwortTyp = state.data.antwortTypen[feld.antwortTyp];
+			const current = getAntwort(asset.id, feld.id);
+			const offen = !(current && current.wert);
+			html += `<div class="feld-row ${offen?'feld-row-open':''}">
+				<div class="feld-text">${esc(feld.text)}</div>
+				<div class="feld-controls">
+					<div class="opt-group">`;
+			if(antwortTyp){
+				antwortTyp.optionen.forEach(opt=>{
+					const sel = current && current.wert === opt.id;
+					html += `<button type="button" class="opt-btn ${sel?'selected '+optClass(opt):''}"
+						onclick="chooseValue('${asset.id}','${feld.id}','${opt.id}','${escAttr(opt.label)}','${optClass(opt)}')">${esc(opt.label)}</button>`;
+				});
+				const matched = current && antwortTyp.optionen.some(o=>o.id===current.wert);
+				if(current && current.wert && !matched){
+					html += `<span class="orphan-note">${iconWarn()} gespeicherter Wert "${esc(current.wertLabelCache||current.wert)}" nicht mehr in den Optionen</span>`;
+				}
+			} else {
+				html += `<span class="orphan-note">${iconWarn()} Antworttyp "${esc(feld.antwortTyp)}" fehlt</span>`;
+			}
+			html += `</div>
+					<input type="text" class="feld-comment" placeholder="Bemerkung / Messwert"
+						value="${esc(current?current.kommentar||'':'')}"
+						onchange="setComment('${asset.id}','${feld.id}',this.value)">
+				</div>
+			</div>`;
+		});
+
+		html += `</div></div>`;
+	});
+
+	html += `
+	<div class="section-title">Allgemeine Feststellungen</div>
+	<div class="meta-card">
+		<div class="field"><textarea id="f-feststellungen" placeholder="Auff\u00e4lligkeiten, Hinweise ...">${esc(state.current.allgemein.feststellungen)}</textarea></div>
+		<div class="meta-grid" style="margin-top:10px;">
+			<div class="field">
+				<label>Ersatzteile ben\u00f6tigt</label>
+				<div class="radiopill-row">
+					${["ja","nein"].map(v=>`<div class="radiopill ${state.current.allgemein.ersatzteile===v?'active':''}" onclick="setErsatzteile('${v}')">${v==='ja'?'Ja':'Nein'}</div>`).join("")}
+				</div>
+			</div>
+			<div class="field"><label>Folgetermin</label><input type="text" id="f-folge" value="${esc(state.current.allgemein.folgetermin)}" placeholder="z.B. Q4/2026"></div>
+		</div>
+	</div>
+
+	<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap;">
+		<button class="primary" onclick="printCurrent()">Drucken</button>
+	</div>
+	`;
+	return html;
+}
+
+function attachErfassungHandlers(){
+	const b = (id,key)=>{ const el=document.getElementById(id); if(el) el.onchange=()=>{ state.current[key]=el.value; renderApp(); }; };
+	b("f-datum","datum"); b("f-techniker","techniker"); b("f-von","uhrzeitVon"); b("f-bis","uhrzeitBis");
+	const fe = document.getElementById("f-feststellungen");
+	if(fe) fe.onchange = ()=>{ state.current.allgemein.feststellungen = fe.value; renderApp(); };
+	const ff = document.getElementById("f-folge");
+	if(ff) ff.onchange = ()=>{ state.current.allgemein.folgetermin = ff.value; renderApp(); };
+}
+
+function toggleAsset(id){ state.collapsed[id] = !state.collapsed[id]; renderApp(); }
+function expandAllAssets(){ state.data.assets.forEach(a=>{ state.collapsed[a.id] = false; }); renderApp(); }
+function collapseAllAssets(){ state.data.assets.forEach(a=>{ state.collapsed[a.id] = true; }); renderApp(); }
+function setFilterTechniker(technikerId){ state.filterTechniker = technikerId; renderApp(); }
+
+function toggleAntwortTyp(id){ state.collapsedAntwortTyp[id] = !state.collapsedAntwortTyp[id]; renderApp(); }
+function expandAllAntwortTypen(){ Object.keys(state.data.antwortTypen).forEach(id=>{ state.collapsedAntwortTyp[id] = false; }); renderApp(); }
+function collapseAllAntwortTypen(){ Object.keys(state.data.antwortTypen).forEach(id=>{ state.collapsedAntwortTyp[id] = true; }); renderApp(); }
+
+function toggleAnlagentyp(id){ state.collapsedAnlagentyp[id] = !state.collapsedAnlagentyp[id]; renderApp(); }
+function expandAllAnlagentypen(){ Object.keys(state.data.typen).forEach(id=>{ state.collapsedAnlagentyp[id] = false; }); renderApp(); }
+function collapseAllAnlagentypen(){ Object.keys(state.data.typen).forEach(id=>{ state.collapsedAnlagentyp[id] = true; }); renderApp(); }
+function clearAssetEingabe(assetId){
+	if(!state.current.ergebnisse[assetId]) return;
+	if(!confirm("Alle Eingaben f\u00fcr dieses Asset in der aktuellen Erfassung zur\u00fccksetzen?")) return;
+	delete state.current.ergebnisse[assetId];
+	delete state.commentOpen[assetId];
+	renderApp();
+}
+function setWartungsart(v){ state.current.wartungsart = v; renderApp(); }
+function setErsatzteile(v){ state.current.allgemein.ersatzteile = v; renderApp(); }
+function chooseValue(assetId, feldId, val, label, farbe){
+	const current = getAntwort(assetId, feldId);
+	if(current && current.wert === val){
+		setAntwort(assetId, feldId, {wert: null, wertLabelCache: null, wertFarbeCache: null});
+	} else {
+		setAntwort(assetId, feldId, {wert: val, wertLabelCache: label, wertFarbeCache: farbe});
+	}
+}
+function setComment(assetId, feldId, text){ setAntwort(assetId, feldId, {kommentar: text}); }
+
+function neueWartungStarten(){
+	if(!confirm("Aktuelle Erfassung wirklich leeren und eine neue Wartung beginnen? Nicht exportierte Eingaben gehen dabei verloren. Definitionen (Vertrag/Anlagentypen/Antworttypen/Assets) bleiben erhalten.")) return;
+	state.current = leererEinsatz();
+	state.commentOpen = {};
+	renderApp();
+}
+
+function syncFormFields(){
+	["f-datum","f-techniker","f-von","f-bis","f-feststellungen","f-folge"].forEach(id=>{
+		const el = document.getElementById(id);
+		if(!el) return;
+		if(id==="f-datum") state.current.datum = el.value;
+		if(id==="f-techniker") state.current.techniker = el.value;
+		if(id==="f-von") state.current.uhrzeitVon = el.value;
+		if(id==="f-bis") state.current.uhrzeitBis = el.value;
+		if(id==="f-feststellungen") state.current.allgemein.feststellungen = el.value;
+		if(id==="f-folge") state.current.allgemein.folgetermin = el.value;
+	});
+}
+
+/* ============================== DEFINITIONEN (Typen & Antworttypen) ============================== */
+function farbeLabel(f){
+	return {good:"Gut (gr\u00fcn)", warn:"Warnung (gelb)", bad:"Kritisch (rot)", neutral:"Neutral (grau)"}[f] || f;
+}
+
+function countAntwortTypUsage(atId){
+	let n=0;
+	Object.values(state.data.typen).forEach(t=>t.felder.forEach(f=>{ if(f.antwortTyp===atId) n++; }));
+	return n;
+}
+
+function slugify(text, existingSet){
+	let base = String(text).toLowerCase()
+		.replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss")
+		.replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
+	if(!base) base = "id";
+	let candidate = base, i=2;
+	while(existingSet.has(candidate)){ candidate = base+"_"+i; i++; }
+	return candidate;
+}
+
+/* ---- Techniker: Mutatoren ---- */
+function technikerInitialen(t){
+	return (((t.vorname||"").trim()[0]||"") + ((t.nachname||"").trim()[0]||"")).toUpperCase();
+}
+function addTechniker(){
+	const vornameInput = document.getElementById("new-techniker-vorname");
+	const nachnameInput = document.getElementById("new-techniker-nachname");
+	const vorname = (vornameInput.value||"").trim();
+	const nachname = (nachnameInput.value||"").trim();
+	if(!vorname || !nachname){ toast("Bitte Vor- und Nachname eingeben."); return; }
+	if(!state.data.techniker) state.data.techniker = [];
+	const existing = new Set(state.data.techniker.map(t=>t.id));
+	const id = slugify(`${vorname}_${nachname}`, existing);
+	state.data.techniker.push({ id, vorname, nachname });
+	vornameInput.value = ""; nachnameInput.value = "";
+	renderApp();
+}
+function renameTechniker(id, field, value){
+	const t = (state.data.techniker||[]).find(t=>t.id===id);
+	if(!t) return;
+	const oldFullName = `${t.vorname} ${t.nachname}`;
+	t[field] = String(value).trim();
+	if(state.current.techniker===oldFullName) state.current.techniker = `${t.vorname} ${t.nachname}`;
+	renderApp();
+}
+function deleteTechniker(id){
+	const t = (state.data.techniker||[]).find(t=>t.id===id);
+	if(!t) return;
+	if(!confirm("Techniker wirklich löschen? Zuordnungen zu Assets werden dabei entfernt.")) return;
+	const fullName = `${t.vorname} ${t.nachname}`;
+	state.data.techniker = state.data.techniker.filter(t=>t.id!==id);
+	state.data.assets.forEach(a=>{ if(a.techniker===id) delete a.techniker; });
+	if(state.current.techniker===fullName) state.current.techniker = "";
+	renderApp();
+}
+
+/* ---- Eindeutigkeit (case-insensitiv) ---- */
+function nameExistsCI(collectionObj, name, excludeId){
+	const target = String(name).trim().toLowerCase();
+	return Object.entries(collectionObj).some(([id,item])=> id!==excludeId && item.label.trim().toLowerCase()===target);
+}
+function assetNameExistsCI(name, excludeId){
+	const target = String(name).trim().toLowerCase();
+	return state.data.assets.some(a=>a.id!==excludeId && a.name.trim().toLowerCase()===target);
+}
+function findAntwortTypIdByName(name){
+	const target = String(name).trim().toLowerCase();
+	const found = Object.entries(state.data.antwortTypen).find(([id,at])=>at.label.trim().toLowerCase()===target);
+	return found ? found[0] : null;
+}
+function findTypIdByName(name){
+	const target = String(name).trim().toLowerCase();
+	const found = Object.entries(state.data.typen).find(([id,t])=>t.label.trim().toLowerCase()===target);
+	return found ? found[0] : null;
+}
+
+/* ---- CSV: Parser & Writer ----
+   Trennzeichen ";" (Standard-Listentrennzeichen bei deutschem Excel), UTF-8 mit BOM
+   f\u00fcr korrekte Umlaut-Darstellung beim \u00d6ffnen in Excel. */
+const CSV_DELIM = ";";
+function csvField(value){
+	const s = String(value==null?"":value);
+	if(/[";\n\r]/.test(s)) return '"'+s.replace(/"/g,'""')+'"';
+	return s;
+}
+function buildCSV(header, rows){
+	const lines = [header.map(csvField).join(CSV_DELIM)];
+	rows.forEach(r=>lines.push(r.map(csvField).join(CSV_DELIM)));
+	return lines.join("\r\n");
+}
+function parseCSV(text){
+	const rows = [];
+	let row = [], field = "", inQuotes = false;
+	for(let i=0;i<text.length;i++){
+		const c = text[i];
+		if(inQuotes){
+			if(c === '"'){
+				if(text[i+1] === '"'){ field += '"'; i++; }
+				else { inQuotes = false; }
+			} else { field += c; }
+		} else {
+			if(c === '"'){ inQuotes = true; }
+			else if(c === CSV_DELIM){ row.push(field); field = ""; }
+			else if(c === "\n"){ row.push(field); rows.push(row); row = []; field = ""; }
+			else if(c === "\r"){ /* ignoriert, \r\n wird \u00fcber \n abgeschlossen */ }
+			else { field += c; }
+		}
+	}
+	if(field.length || row.length){ row.push(field); rows.push(row); }
+	return rows.filter(r => r.some(c=>c.trim()!==""));
+}
+function csvToObjects(text){
+	const rows = parseCSV(text.replace(/^\uFEFF/, ""));
+	if(!rows.length) return [];
+	const header = rows[0].map(h=>h.trim().toLowerCase());
+	return rows.slice(1).map(r=>{
+		const obj = {};
+		header.forEach((h,i)=>{ obj[h] = (r[i]||"").trim(); });
+		return obj;
+	});
+}
+function downloadCSV(csvText, filename){
+	const blob = new Blob(["\uFEFF"+csvText], {type:"text/csv;charset=utf-8;"});
+	const url = URL.createObjectURL(blob);
+	const a = document.createElement("a");
+	a.href = url; a.download = filename;
+	document.body.appendChild(a); a.click(); document.body.removeChild(a);
+	URL.revokeObjectURL(url);
+}
+
+/* ---- Export ---- */
+function exportAntwortTypen(){
+	const rows = [];
+	Object.values(state.data.antwortTypen).forEach(at=>{
+		at.optionen.forEach(o=>rows.push([at.label, o.label, o.farbe]));
+	});
+	downloadCSV(buildCSV(["antworttyp","option","farbe"], rows), "antworttypen.csv");
+}
+function exportTypen(){
+	const rows = [];
+	Object.values(state.data.typen).forEach(t=>{
+		t.felder.forEach(f=>{
+			const atLabel = (state.data.antwortTypen[f.antwortTyp]||{}).label || f.antwortTyp;
+			rows.push([t.label, f.text, atLabel]);
+		});
+	});
+	downloadCSV(buildCSV(["typ","pruefpunkt","antworttyp"], rows), "anlagentypen.csv");
+}
+function exportAssets(){
+	const rows = state.data.assets.map(a=>[a.name, (state.data.typen[a.typ]||{}).label || a.typ]);
+	downloadCSV(buildCSV(["name","typ"], rows), "assets.csv");
+}
+
+/* ---- Import (CSV; Verweise werden per Name, case-insensitiv, aufgel\u00f6st) ----
+   antworttypen.csv : antworttyp;option;farbe   (eine Zeile je Option)
+   anlagentypen.csv : typ;pruefpunkt;antworttyp (eine Zeile je Pr\u00fcfpunkt)
+   assets.csv       : name;typ                 (eine Zeile je Asset) */
+function importAntwortTypen(evt){
+	const file = evt.target.files[0]; if(!file) return;
+	const reader = new FileReader();
+	reader.onload = ()=>{
+		let created=0, skippedDup=0, invalid=0;
+		try{
+			const records = csvToObjects(reader.result);
+			const groups = new Map();
+			records.forEach(rec=>{
+				const name = (rec.antworttyp||"").trim();
+				const optLabel = (rec.option||"").trim();
+				if(!name || !optLabel){ invalid++; return; }
+				const key = name.toLowerCase();
+				if(!groups.has(key)) groups.set(key, { name, optionen: [], seen: new Set() });
+				const g = groups.get(key);
+				const optKey = optLabel.toLowerCase();
+				if(g.seen.has(optKey)) return;
+				g.seen.add(optKey);
+				const farbeRaw = (rec.farbe||"").trim();
+				g.optionen.push({ label: optLabel, farbe: VALID_FARBEN.includes(farbeRaw) ? farbeRaw : "neutral" });
+			});
+			groups.forEach(g=>{
+				if(nameExistsCI(state.data.antwortTypen, g.name)){ skippedDup++; return; }
+				const id = slugify(g.name, new Set(Object.keys(state.data.antwortTypen)));
+				const seenOptIds = new Set();
+				const optionen = g.optionen.map(o=>({ id: slugify(o.label, seenOptIds), label:o.label, farbe:o.farbe }));
+				if(!optionen.length) optionen.push({id:"sonstiges", label:"sonstiges", farbe:"neutral"});
+				state.data.antwortTypen[id] = { label: g.name, optionen };
+				created++;
+			});
+		}catch(err){ toast("Fehler beim Import: "+err.message); return; }
+		toast(`Antworttypen: ${created} neu, ${skippedDup} bereits vorhanden${invalid?`, ${invalid} Zeile(n) unvollst\u00e4ndig \u00fcbersprungen`:""}`);
+		renderApp();
+	};
+	reader.readAsText(file, "UTF-8");
+	evt.target.value = "";
+}
+function importTypen(evt){
+	const file = evt.target.files[0]; if(!file) return;
+	const reader = new FileReader();
+	reader.onload = ()=>{
+		let created=0, skippedDup=0, missingRef=0;
+		try{
+			const records = csvToObjects(reader.result);
+			const groups = new Map();
+			records.forEach(rec=>{
+				const tname = (rec.typ||"").trim();
+				const text = (rec.pruefpunkt||"").trim();
+				const atName = (rec.antworttyp||"").trim();
+				if(!tname || !text) return;
+				const key = tname.toLowerCase();
+				if(!groups.has(key)) groups.set(key, { name: tname, felder: [], seen: new Set() });
+				const g = groups.get(key);
+				const fKey = text.toLowerCase();
+				if(g.seen.has(fKey)) return;
+				g.seen.add(fKey);
+				g.felder.push({ text, antwortTyp: atName });
+			});
+			groups.forEach(g=>{
+				if(nameExistsCI(state.data.typen, g.name)){ skippedDup++; return; }
+				const id = slugify(g.name, new Set(Object.keys(state.data.typen)));
+				const seenFeldIds = new Set();
+				const felder = [];
+				g.felder.forEach(f=>{
+					const atId = findAntwortTypIdByName(f.antwortTyp);
+					if(!atId){ missingRef++; return; }
+					felder.push({ id: slugify(f.text, seenFeldIds), text: f.text, antwortTyp: atId });
+				});
+				state.data.typen[id] = { label: g.name, felder };
+				created++;
+			});
+		}catch(err){ toast("Fehler beim Import: "+err.message); return; }
+		toast(`Anlagentypen: ${created} neu, ${skippedDup} bereits vorhanden${missingRef?`, ${missingRef} Pr\u00fcfpunkt(e) ohne bekannten Antworttyp \u00fcbersprungen`:""}`);
+		renderApp();
+	};
+	reader.readAsText(file, "UTF-8");
+	evt.target.value = "";
+}
+function importAssets(evt){
+	const file = evt.target.files[0]; if(!file) return;
+	const reader = new FileReader();
+	reader.onload = ()=>{
+		let created=0, skippedDup=0, missingTyp=0;
+		try{
+			const records = csvToObjects(reader.result);
+			records.forEach(rec=>{
+				const name = (rec.name||"").trim();
+				const typName = (rec.typ||"").trim();
+				if(!name) return;
+				if(assetNameExistsCI(name)){ skippedDup++; return; }
+				const typId = findTypIdByName(typName);
+				if(!typId){ missingTyp++; return; }
+				const id = slugify(name, new Set(state.data.assets.map(a=>a.id)));
+				state.data.assets.push({ id, name, typ: typId });
+				created++;
+			});
+		}catch(err){ toast("Fehler beim Import: "+err.message); return; }
+		if(created>0) state.dataModified = true;
+		toast(`Assets: ${created} neu, ${skippedDup} bereits vorhanden${missingTyp?`, ${missingTyp} ohne bekannten Typ \u00fcbersprungen`:""}`);
+		renderApp();
+	};
+	reader.readAsText(file, "UTF-8");
+	evt.target.value = "";
+}
+
+function setVertragField(key, value){
+	if(!state.data.vertrag) state.data.vertrag = {};
+	state.data.vertrag[key] = String(value).trim();
+	renderApp();
+}
+function unterschriftDrucken(){
+	return !state.data.einstellungen || state.data.einstellungen.unterschriftDrucken !== false;
+}
+function setUnterschriftDrucken(checked){
+	if(!state.data.einstellungen) state.data.einstellungen = {};
+	state.data.einstellungen.unterschriftDrucken = checked;
+	state.dataModified = true;
+	renderApp();
+}
+function vertragHTML(){
+	const v = state.data.vertrag || {};
+	return `<div class="section-title">Vertragsdaten und Einstellungen</div>
+	<div class="meta-card">
+		<div class="meta-grid">
+			<div class="field"><label>Vertrags-Nr.</label><input type="text" value="${escAttr(v.nr||"")}" onchange="setVertragField('nr', this.value)"></div>
+			<div class="field"><label>Standort</label><input type="text" value="${escAttr(v.standort||"")}" onchange="setVertragField('standort', this.value)"></div>
+			<div class="field"><label>Auftraggeber (AG)</label><input type="text" value="${escAttr(v.ag||"")}" onchange="setVertragField('ag', this.value)"></div>
+			<div class="field"><label>Auftragnehmer (AN)</label><input type="text" value="${escAttr(v.an||"")}" onchange="setVertragField('an', this.value)"></div>
+		</div>
+	</div>
+	<div class="section-title" style="margin-top:22px;">Einstellungen</div>
+	<div class="meta-card">
+		<label style="display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;">
+			<input type="checkbox" ${unterschriftDrucken()?"checked":""} onchange="setUnterschriftDrucken(this.checked)">
+			Unterschriftsbereich drucken
+		</label>
+	</div>
+	<div class="section-title" style="margin-top:22px;">Techniker</div>
+	<div class="def-card">
+		${(state.data.techniker||[]).length ? `<div class="opt-edit-list">
+			${state.data.techniker.map(t=>`<div class="opt-edit-row">
+				<div class="opt-edit-main">
+					<input type="text" value="${escAttr(t.vorname)}" placeholder="Vorname" onchange="renameTechniker('${t.id}','vorname', this.value)">
+					<input type="text" value="${escAttr(t.nachname)}" placeholder="Nachname" onchange="renameTechniker('${t.id}','nachname', this.value)">
+				</div>
+				<div class="opt-edit-actions">
+					<span class="idbadge">${esc(technikerInitialen(t))}</span>
+					<button class="danger" onclick="deleteTechniker('${t.id}')">✕</button>
+				</div>
+			</div>`).join("")}
+		</div>` : `<p class="empty-hint" style="margin-bottom:0;">Noch keine Techniker angelegt.</p>`}
+		<div class="def-add-row" style="margin-top:10px;">
+			<input type="text" id="new-techniker-vorname" placeholder="Vorname">
+			<input type="text" id="new-techniker-nachname" placeholder="Nachname">
+			<button class="primary" onclick="addTechniker()">+ Techniker anlegen</button>
+		</div>
+	</div>`;
+}
+
+function antworttypenHTML(){
+	let html = `<div class="section-title-row">
+		<div class="section-title">Antworttypen</div>
+		<div class="section-actions">
+			<button onclick="expandAllAntwortTypen()">Alle aufklappen</button>
+			<button onclick="collapseAllAntwortTypen()">Alle einklappen</button>
+			<button onclick="exportAntwortTypen()">Export</button>
+			<button onclick="document.getElementById('import-antworttypen').click()">Import</button>
+			<input type="file" id="import-antworttypen" accept=".csv,text/csv" onchange="importAntwortTypen(event)">
+			<button class="danger" onclick="clearAllAntwortTypen()" ${Object.keys(state.data.antwortTypen).length?"":"disabled"}>Alle löschen</button>
+		</div>
+	</div>`;
+
+	Object.entries(state.data.antwortTypen).forEach(([atId, at])=>{
+		const usedBy = countAntwortTypUsage(atId);
+		const atCollapsed = !!state.collapsedAntwortTyp[atId];
+		html += `<div class="def-card ${atCollapsed?'collapsed':''}">
+			<div class="def-card-head">
+				<button class="ghost def-card-toggle" onclick="toggleAntwortTyp('${atId}')" title="Ein-/Ausklappen"><span class="chevron">▾</span></button>
+				<input type="text" value="${escAttr(at.label)}" onchange="renameAntwortTyp('${atId}', this.value)">
+				<span class="idbadge">${esc(atId)}</span>
+				<button class="danger" ${usedBy>0?`disabled title="wird von ${usedBy} Pr\u00fcfpunkt(en) verwendet"`:""} onclick="deleteAntwortTyp('${atId}')">L\u00f6schen</button>
+			</div>
+			<div class="def-card-body">
+			<div class="opt-edit-list">`;
+		at.optionen.forEach((opt,optIdx)=>{
+			html += `<div class="opt-edit-row" data-opt-id="${opt.id}" ondragover="onOptionDragOver(event)" ondragleave="onOptionDragLeave(event)" ondrop="onOptionDrop(event,'${atId}','${opt.id}')">
+				<div class="opt-edit-main">
+					<span class="drag-handle" draggable="true" title="Ziehen zum Sortieren" ondragstart="onOptionDragStart(event,'${atId}','${opt.id}')" ondragend="onOptionDragEnd(event)">\u283f</span>
+					<select onchange="setOptionFarbe('${atId}','${opt.id}', this.value)">
+						${["good","warn","bad","neutral"].map(f=>`<option value="${f}" ${opt.farbe===f?"selected":""}>${farbeLabel(f)}</option>`).join("")}
+					</select>
+					<input type="text" value="${escAttr(opt.label)}" onchange="renameOption('${atId}','${opt.id}', this.value)">
+				</div>
+				<div class="opt-edit-actions">
+					<span class="idbadge">${esc(opt.id)}</span>
+					<button class="ghost" style="padding:3px 6px;font-size:11px;" onclick="moveOption('${atId}','${opt.id}',-1)" ${optIdx===0?"disabled":""} title="Nach oben verschieben">\u25b2</button>
+					<button class="ghost" style="padding:3px 6px;font-size:11px;" onclick="moveOption('${atId}','${opt.id}',1)" ${optIdx===at.optionen.length-1?"disabled":""} title="Nach unten verschieben">\u25bc</button>
+					<button class="danger" onclick="deleteOption('${atId}','${opt.id}')" ${at.optionen.length<=1?'disabled title="mindestens eine Option erforderlich"':""}>\u2715</button>
+				</div>
+			</div>`;
+		});
+		html += `</div>
+			<div class="def-add-row">
+				<input type="text" id="new-opt-${atId}" placeholder="Neue Option, z.B. kritisch">
+				<button onclick="addOption('${atId}')">+ Option</button>
+			</div>
+			</div>
+		</div>`;
+	});
+
+	html += `<div class="def-add-row" style="margin:10px 0 26px;">
+		<input type="text" id="new-antworttyp" placeholder="Neuer Antworttyp, z.B. Temperaturbereich">
+		<button class="primary" onclick="addAntwortTyp()">+ Antworttyp anlegen</button>
+	</div>`;
+
+	return html;
+}
+
+function anlagentypenHTML(){
+	let html = `<div class="section-title-row">
+		<div class="section-title">Anlagentypen</div>
+		<div class="section-actions">
+			<button onclick="expandAllAnlagentypen()">Alle aufklappen</button>
+			<button onclick="collapseAllAnlagentypen()">Alle einklappen</button>
+			<button onclick="exportTypen()">Export</button>
+			<button onclick="document.getElementById('import-typen').click()">Import</button>
+			<input type="file" id="import-typen" accept=".csv,text/csv" onchange="importTypen(event)">
+			<button class="danger" onclick="clearAllTypen()" ${Object.keys(state.data.typen).length?"":"disabled"}>Alle löschen</button>
+		</div>
+	</div>`;
+
+	Object.entries(state.data.typen).forEach(([tId, typ])=>{
+		const usedBy = state.data.assets.filter(a=>a.typ===tId).length;
+		const tCollapsed = !!state.collapsedAnlagentyp[tId];
+		html += `<div class="def-card ${tCollapsed?'collapsed':''}">
+			<div class="def-card-head">
+				<button class="ghost def-card-toggle" onclick="toggleAnlagentyp('${tId}')" title="Ein-/Ausklappen"><span class="chevron">▾</span></button>
+				<input type="text" value="${escAttr(typ.label)}" onchange="renameTyp('${tId}', this.value)">
+				<span class="idbadge">${esc(tId)}</span>
+				<button class="danger" ${usedBy>0?`disabled title="wird von ${usedBy} Asset(s) verwendet"`:""} onclick="deleteTyp('${tId}')">L\u00f6schen</button>
+			</div>
+			<div class="def-card-body">
+			<div class="table-scroll"><table class="feld-edit-table sortable-table"><thead><tr><th></th><th>Pr\u00fcfpunkt</th><th>Antworttyp</th><th></th></tr></thead><tbody>`;
+		typ.felder.forEach((feld,feldIdx)=>{
+			html += `<tr data-feld-id="${feld.id}" ondragover="onFeldDragOver(event)" ondragleave="onFeldDragLeave(event)" ondrop="onFeldDrop(event,'${tId}','${feld.id}')">
+				<td class="drag-handle-cell">
+					<span class="drag-handle" draggable="true" title="Ziehen zum Sortieren" ondragstart="onFeldDragStart(event,'${tId}','${feld.id}')" ondragend="onFeldDragEnd(event)">\u283f</span>
+				</td>
+				<td data-label="Prüfpunkt"><input type="text" value="${escAttr(feld.text)}" onchange="renameFeld('${tId}','${feld.id}', this.value)"></td>
+				<td data-label="Antworttyp"><select onchange="setFeldAntwortTyp('${tId}','${feld.id}', this.value)">
+					${Object.entries(state.data.antwortTypen).map(([id,a])=>`<option value="${id}" ${feld.antwortTyp===id?"selected":""}>${esc(a.label)}</option>`).join("")}
+				</select></td>
+				<td>
+					<div class="row-actions">
+						<button class="ghost" style="padding:3px 6px;font-size:11px;" onclick="moveFeld('${tId}','${feld.id}',-1)" ${feldIdx===0?"disabled":""} title="Nach oben verschieben">\u25b2</button>
+						<button class="ghost" style="padding:3px 6px;font-size:11px;" onclick="moveFeld('${tId}','${feld.id}',1)" ${feldIdx===typ.felder.length-1?"disabled":""} title="Nach unten verschieben">\u25bc</button>
+						<button class="danger" onclick="deleteFeld('${tId}','${feld.id}')">\u2715</button>
+					</div>
+				</td>
+			</tr>`;
+		});
+		html += `</tbody></table></div>
+			<div class="def-add-row">
+				<input type="text" id="new-feld-text-${tId}" placeholder="Neuer Pr\u00fcfpunkt ...">
+				<select id="new-feld-typ-${tId}">
+					${Object.entries(state.data.antwortTypen).map(([id,a])=>`<option value="${id}">${esc(a.label)}</option>`).join("")}
+				</select>
+				<button onclick="addFeld('${tId}')">+ Pr\u00fcfpunkt</button>
+			</div>
+			</div>
+		</div>`;
+	});
+
+	html += `<div class="def-add-row" style="margin:10px 0 30px;">
+		<input type="text" id="new-typ" placeholder="Neuer Anlagentyp, z.B. Netzwerk-Switch">
+		<button class="primary" onclick="addTyp()">+ Typ anlegen</button>
+	</div>`;
+
+	return html;
+}
+
+/* ============================== ASSETS (Ger\u00e4teliste) ============================== */
+function assetsHTML(){
+	const typOptions = Object.entries(state.data.typen);
+	let html = `<div class="section-title-row">
+		<div class="section-title">Assets (Ger\u00e4teliste)</div>
+		<div class="section-actions">
+			<button onclick="exportAssets()">Export</button>
+			<button onclick="document.getElementById('import-assets').click()">Import</button>
+			<input type="file" id="import-assets" accept=".csv,text/csv" onchange="importAssets(event)">
+			<button class="danger" onclick="clearAllAssets()" ${state.data.assets.length?"":"disabled"}>Alle löschen</button>
+		</div>
+	</div>`;
+	if(!state.data.assets.length){
+		html += `<p class="empty-hint" style="margin-bottom:12px;">Noch keine Assets angelegt.</p>`;
+	} else {
+		html += `<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+			<span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);">Sortieren:</span>
+			<button onclick="sortAssets('name','asc')" title="Nach Name aufsteigend sortieren">Name ▲</button>
+			<button onclick="sortAssets('name','desc')" title="Nach Name absteigend sortieren">Name ▼</button>
+			<button onclick="sortAssets('typ','asc')" title="Nach Typ aufsteigend sortieren">Typ ▲</button>
+			<button onclick="sortAssets('typ','desc')" title="Nach Typ absteigend sortieren">Typ ▼</button>
+		</div>
+		<div class="def-card">
+			<div class="table-scroll"><table class="feld-edit-table sortable-table"><thead><tr><th></th><th>Name</th><th>Typ</th><th>Techniker</th><th></th></tr></thead><tbody>`;
+		state.data.assets.forEach((asset,idx)=>{
+			const typExists = !!state.data.typen[asset.typ];
+			html += `<tr data-asset-id="${asset.id}" ondragover="onAssetDragOver(event)" ondragleave="onAssetDragLeave(event)" ondrop="onAssetDrop(event,'${asset.id}')">
+				<td class="drag-handle-cell">
+					<span class="drag-handle" draggable="true" title="Ziehen zum Sortieren" ondragstart="onAssetDragStart(event,'${asset.id}')" ondragend="onAssetDragEnd(event)">\u283f</span>
+				</td>
+				<td data-label="Name"><input type="text" value="${escAttr(asset.name)}" onchange="renameAsset('${asset.id}', this.value)"></td>
+				<td data-label="Typ"><select onchange="setAssetTyp('${asset.id}', this.value)">
+					${!typExists?`<option value="${esc(asset.typ)}" selected>${esc(asset.typ)} (fehlt)</option>`:""}
+					${typOptions.map(([id,t])=>`<option value="${id}" ${asset.typ===id?"selected":""}>${esc(t.label)}</option>`).join("")}
+				</select></td>
+				<td data-label="Techniker"><select onchange="setAssetTechniker('${asset.id}', this.value)" title="Zust\u00e4ndiger Techniker">
+					<option value="" ${!asset.techniker?"selected":""}>\u2013</option>
+					${(state.data.techniker||[]).map(t=>`<option value="${t.id}" ${asset.techniker===t.id?"selected":""} title="${escAttr(t.vorname+' '+t.nachname)}">${esc(technikerInitialen(t))}</option>`).join("")}
+				</select></td>
+				<td>
+					<div class="row-actions">
+						<button class="ghost" style="padding:3px 6px;font-size:11px;" onclick="moveAsset('${asset.id}',-1)" ${idx===0?"disabled":""} title="Nach oben verschieben">\u25b2</button>
+						<button class="ghost" style="padding:3px 6px;font-size:11px;" onclick="moveAsset('${asset.id}',1)" ${idx===state.data.assets.length-1?"disabled":""} title="Nach unten verschieben">\u25bc</button>
+						<button class="danger" onclick="deleteAsset('${asset.id}')">\u2715</button>
+					</div>
+				</td>
+			</tr>`;
+		});
+		html += `</tbody></table></div></div>`;
+	}
+	html += `<div class="def-add-row" style="margin:10px 0 30px;">
+		<input type="text" id="new-asset-name" placeholder="Neues Asset, z.B. Client 2">
+		<select id="new-asset-typ">
+			${typOptions.length ? typOptions.map(([id,t])=>`<option value="${id}">${esc(t.label)}</option>`).join("") : `<option value="">\u2013 erst Anlagentyp anlegen \u2013</option>`}
+		</select>
+		<button class="primary" onclick="addAsset()" ${typOptions.length?"":"disabled"}>+ Asset anlegen</button>
+	</div>`;
+	return html;
+}
+
+/* ---- Antworttypen: Mutatoren ---- */
+function renameAntwortTyp(atId, label){
+	const trimmed = String(label).trim();
+	if(!trimmed){ toast("Bezeichnung darf nicht leer sein."); renderApp(); return; }
+	if(nameExistsCI(state.data.antwortTypen, trimmed, atId)){ toast(`"${trimmed}" existiert bereits.`); renderApp(); return; }
+	state.data.antwortTypen[atId].label = trimmed;
+	renderApp();
+}
+function setOptionFarbe(atId, optId, farbe){
+	const opt = state.data.antwortTypen[atId].optionen.find(o=>o.id===optId);
+	if(opt) opt.farbe = farbe;
+	renderApp();
+}
+function renameOption(atId, optId, label){
+	const trimmed = String(label).trim();
+	const at = state.data.antwortTypen[atId];
+	if(!trimmed){ toast("Bezeichnung darf nicht leer sein."); renderApp(); return; }
+	if(at.optionen.some(o=>o.id!==optId && o.label.trim().toLowerCase()===trimmed.toLowerCase())){
+		toast(`Option "${trimmed}" existiert in diesem Antworttyp bereits.`); renderApp(); return;
+	}
+	const opt = at.optionen.find(o=>o.id===optId);
+	if(opt) opt.label = trimmed;
+	renderApp();
+}
+function deleteOption(atId, optId){
+	const at = state.data.antwortTypen[atId];
+	if(at.optionen.length<=1) return;
+	if(!confirm('Option l\u00f6schen? Bereits gespeicherte Eins\u00e4tze mit diesem Wert bleiben erhalten (als "nicht mehr in den Optionen"), neue Erfassungen zeigen sie nicht mehr.')) return;
+	at.optionen = at.optionen.filter(o=>o.id!==optId);
+	renderApp();
+}
+
+/* ---- Antworttypen: Reihenfolge der Optionen (Drag&Drop + Auf/Ab) ----
+   optionen ist ein Array - dessen Reihenfolge bestimmt auch die
+   Button-Reihenfolge je Pr\u00fcfpunkt in der Erfassung. */
+let dragOptionCtx = null;
+function reorderOption(atId, fromId, toId){
+	if(!fromId || fromId===toId) return;
+	const optionen = state.data.antwortTypen[atId].optionen;
+	const fromIdx = optionen.findIndex(o=>o.id===fromId);
+	let toIdx = optionen.findIndex(o=>o.id===toId);
+	if(fromIdx===-1 || toIdx===-1) return;
+	const [moved] = optionen.splice(fromIdx,1);
+	if(fromIdx < toIdx) toIdx--;
+	optionen.splice(toIdx,0,moved);
+	state.dataModified = true;
+	renderApp();
+}
+function onOptionDragStart(event, atId, optId){
+	dragOptionCtx = {atId, optId};
+	event.dataTransfer.effectAllowed = "move";
+	const row = event.target.closest(".opt-edit-row");
+	if(row) row.classList.add("dragging");
+}
+function onOptionDragOver(event){
+	event.preventDefault();
+	event.dataTransfer.dropEffect = "move";
+	document.querySelectorAll(".drag-over").forEach(el=>el.classList.remove("drag-over"));
+	event.currentTarget.classList.add("drag-over");
+}
+function onOptionDragLeave(event){
+	event.currentTarget.classList.remove("drag-over");
+}
+function onOptionDrop(event, atId, targetOptId){
+	event.preventDefault();
+	event.currentTarget.classList.remove("drag-over");
+	if(dragOptionCtx && dragOptionCtx.atId===atId) reorderOption(atId, dragOptionCtx.optId, targetOptId);
+	dragOptionCtx = null;
+}
+function onOptionDragEnd(){
+	document.querySelectorAll(".dragging").forEach(el=>el.classList.remove("dragging"));
+	document.querySelectorAll(".drag-over").forEach(el=>el.classList.remove("drag-over"));
+	dragOptionCtx = null;
+}
+function moveOption(atId, optId, direction){
+	const optionen = state.data.antwortTypen[atId].optionen;
+	const idx = optionen.findIndex(o=>o.id===optId);
+	if(idx===-1) return;
+	const newIdx = idx + direction;
+	if(newIdx<0 || newIdx>=optionen.length) return;
+	const [moved] = optionen.splice(idx,1);
+	optionen.splice(newIdx,0,moved);
+	state.dataModified = true;
+	renderApp();
+}
+function addOption(atId){
+	const input = document.getElementById("new-opt-"+atId);
+	const label = (input.value||"").trim();
+	if(!label){ toast("Bitte Bezeichnung eingeben."); return; }
+	const at = state.data.antwortTypen[atId];
+	if(at.optionen.some(o=>o.label.trim().toLowerCase()===label.toLowerCase())){
+		toast(`Option "${label}" existiert in diesem Antworttyp bereits.`); return;
+	}
+	const existing = new Set(at.optionen.map(o=>o.id));
+	at.optionen.push({ id: slugify(label, existing), label, farbe:"neutral" });
+	renderApp();
+}
+function deleteAntwortTyp(atId){
+	if(countAntwortTypUsage(atId)>0) return;
+	if(!confirm(`Antworttyp "${state.data.antwortTypen[atId].label}" wirklich l\u00f6schen?`)) return;
+	delete state.data.antwortTypen[atId];
+	renderApp();
+}
+function addAntwortTyp(){
+	const input = document.getElementById("new-antworttyp");
+	const label = (input.value||"").trim();
+	if(!label){ toast("Bitte Bezeichnung eingeben."); return; }
+	if(nameExistsCI(state.data.antwortTypen, label)){ toast(`Antworttyp "${label}" existiert bereits.`); return; }
+	const existing = new Set(Object.keys(state.data.antwortTypen));
+	const id = slugify(label, existing);
+	state.data.antwortTypen[id] = { label, optionen:[
+		{id:"ja", label:"ja", farbe:"good"},
+		{id:"nein", label:"nein", farbe:"bad"},
+		{id:"sonstiges", label:"sonstiges", farbe:"neutral"}
+	]};
+	renderApp();
+}
+function clearAllAntwortTypen(){
+	if(!Object.keys(state.data.antwortTypen).length) return;
+	if(!confirm("Wirklich ALLE Antworttypen (inkl. aller Optionen) unwiderruflich löschen? Prüfpunkte, die diese Antworttypen verwenden, bleiben bestehen, verlieren aber ihre Zuordnung (als Warnung sichtbar).")) return;
+	state.data.antwortTypen = {};
+	state.dataModified = true;
+	toast("Alle Antworttypen gelöscht.");
+	renderApp();
+}
+
+/* ---- Anlagentypen: Mutatoren ---- */
+function renameTyp(tId, label){
+	const trimmed = String(label).trim();
+	if(!trimmed){ toast("Bezeichnung darf nicht leer sein."); renderApp(); return; }
+	if(nameExistsCI(state.data.typen, trimmed, tId)){ toast(`"${trimmed}" existiert bereits.`); renderApp(); return; }
+	state.data.typen[tId].label = trimmed;
+	renderApp();
+}
+function deleteTyp(tId){
+	if(state.data.assets.some(a=>a.typ===tId)) return;
+	if(!confirm(`Anlagentyp "${state.data.typen[tId].label}" wirklich l\u00f6schen?`)) return;
+	delete state.data.typen[tId];
+	renderApp();
+}
+function addTyp(){
+	const input = document.getElementById("new-typ");
+	const label = (input.value||"").trim();
+	if(!label){ toast("Bitte Bezeichnung eingeben."); return; }
+	if(nameExistsCI(state.data.typen, label)){ toast(`Anlagentyp "${label}" existiert bereits.`); return; }
+	const existing = new Set(Object.keys(state.data.typen));
+	const id = slugify(label, existing);
+	state.data.typen[id] = { label, felder: [] };
+	renderApp();
+}
+function clearAllTypen(){
+	if(!Object.keys(state.data.typen).length) return;
+	if(!confirm("Wirklich ALLE Anlagentypen (inkl. aller Prüfpunkte) unwiderruflich löschen? Assets, die diese Typen verwenden, bleiben bestehen, verlieren aber ihre Zuordnung (als Warnung sichtbar).")) return;
+	state.data.typen = {};
+	state.dataModified = true;
+	toast("Alle Anlagentypen gelöscht.");
+	renderApp();
+}
+function renameFeld(tId, feldId, text){
+	const trimmed = String(text).trim();
+	const typ = state.data.typen[tId];
+	if(!trimmed){ toast("Pr\u00fcfpunkt-Text darf nicht leer sein."); renderApp(); return; }
+	if(typ.felder.some(f=>f.id!==feldId && f.text.trim().toLowerCase()===trimmed.toLowerCase())){
+		toast(`Pr\u00fcfpunkt "${trimmed}" existiert in diesem Typ bereits.`); renderApp(); return;
+	}
+	const f = typ.felder.find(x=>x.id===feldId);
+	if(f) f.text = trimmed;
+	renderApp();
+}
+function setFeldAntwortTyp(tId, feldId, atId){
+	const f = state.data.typen[tId].felder.find(x=>x.id===feldId);
+	if(f) f.antwortTyp = atId;
+	renderApp();
+}
+function deleteFeld(tId, feldId){
+	if(!confirm("Pr\u00fcfpunkt wirklich l\u00f6schen?")) return;
+	state.data.typen[tId].felder = state.data.typen[tId].felder.filter(f=>f.id!==feldId);
+	renderApp();
+}
+
+/* ---- Anlagentypen: Reihenfolge der Pr\u00fcfpunkte (Drag&Drop + Auf/Ab) ----
+   felder ist ein Array - dessen Reihenfolge bestimmt auch die
+   Reihenfolge der Pr\u00fcfpunkte je Asset in der Erfassung. */
+let dragFeldCtx = null;
+function reorderFeld(tId, fromId, toId){
+	if(!fromId || fromId===toId) return;
+	const felder = state.data.typen[tId].felder;
+	const fromIdx = felder.findIndex(f=>f.id===fromId);
+	let toIdx = felder.findIndex(f=>f.id===toId);
+	if(fromIdx===-1 || toIdx===-1) return;
+	const [moved] = felder.splice(fromIdx,1);
+	if(fromIdx < toIdx) toIdx--;
+	felder.splice(toIdx,0,moved);
+	state.dataModified = true;
+	renderApp();
+}
+function onFeldDragStart(event, tId, feldId){
+	dragFeldCtx = {tId, feldId};
+	event.dataTransfer.effectAllowed = "move";
+	const row = event.target.closest("tr");
+	if(row) row.classList.add("dragging");
+}
+function onFeldDragOver(event){
+	event.preventDefault();
+	event.dataTransfer.dropEffect = "move";
+	document.querySelectorAll(".drag-over").forEach(el=>el.classList.remove("drag-over"));
+	event.currentTarget.classList.add("drag-over");
+}
+function onFeldDragLeave(event){
+	event.currentTarget.classList.remove("drag-over");
+}
+function onFeldDrop(event, tId, targetFeldId){
+	event.preventDefault();
+	event.currentTarget.classList.remove("drag-over");
+	if(dragFeldCtx && dragFeldCtx.tId===tId) reorderFeld(tId, dragFeldCtx.feldId, targetFeldId);
+	dragFeldCtx = null;
+}
+function onFeldDragEnd(){
+	document.querySelectorAll(".dragging").forEach(el=>el.classList.remove("dragging"));
+	document.querySelectorAll(".drag-over").forEach(el=>el.classList.remove("drag-over"));
+	dragFeldCtx = null;
+}
+function moveFeld(tId, feldId, direction){
+	const felder = state.data.typen[tId].felder;
+	const idx = felder.findIndex(f=>f.id===feldId);
+	if(idx===-1) return;
+	const newIdx = idx + direction;
+	if(newIdx<0 || newIdx>=felder.length) return;
+	const [moved] = felder.splice(idx,1);
+	felder.splice(newIdx,0,moved);
+	state.dataModified = true;
+	renderApp();
+}
+function addFeld(tId){
+	const textInput = document.getElementById("new-feld-text-"+tId);
+	const typSelect = document.getElementById("new-feld-typ-"+tId);
+	const text = (textInput.value||"").trim();
+	if(!text){ toast("Bitte Pr\u00fcfpunkt-Text eingeben."); return; }
+	const typ = state.data.typen[tId];
+	if(typ.felder.some(f=>f.text.trim().toLowerCase()===text.toLowerCase())){
+		toast(`Pr\u00fcfpunkt "${text}" existiert in diesem Typ bereits.`); return;
+	}
+	const existing = new Set(typ.felder.map(f=>f.id));
+	typ.felder.push({ id: slugify(text, existing), text, antwortTyp: typSelect.value });
+	renderApp();
+}
+
+/* ---- Assets: Mutatoren ---- */
+function renameAsset(assetId, name){
+	const trimmed = String(name).trim();
+	if(!trimmed){ toast("Name darf nicht leer sein."); renderApp(); return; }
+	if(assetNameExistsCI(trimmed, assetId)){ toast(`Asset "${trimmed}" existiert bereits.`); renderApp(); return; }
+	const a = state.data.assets.find(x=>x.id===assetId);
+	if(a) a.name = trimmed;
+	state.dataModified = true;
+	renderApp();
+}
+function setAssetTyp(assetId, typId){
+	const a = state.data.assets.find(x=>x.id===assetId);
+	if(a) a.typ = typId;
+	state.dataModified = true;
+	renderApp();
+}
+function setAssetTechniker(assetId, technikerId){
+	const a = state.data.assets.find(x=>x.id===assetId);
+	if(a){ if(technikerId) a.techniker = technikerId; else delete a.techniker; }
+	state.dataModified = true;
+	renderApp();
+}
+
+/* ---- Assets: Reihenfolge (Drag&Drop + Auf/Ab) ----
+   state.data.assets ist ein Array - die Array-Reihenfolge bestimmt
+   sowohl hier als auch in der Erfassung die Anzeige-Reihenfolge,
+   daher reicht ein einfaches Umsortieren des Arrays. */
+let dragAssetId = null;
+function reorderAsset(fromId, toId){
+	if(!fromId || fromId===toId) return;
+	const assets = state.data.assets;
+	const fromIdx = assets.findIndex(a=>a.id===fromId);
+	let toIdx = assets.findIndex(a=>a.id===toId);
+	if(fromIdx===-1 || toIdx===-1) return;
+	const [moved] = assets.splice(fromIdx,1);
+	if(fromIdx < toIdx) toIdx--; // Ziel rückt beim Entfernen des vorherigen Elements um 1 nach vorne
+	assets.splice(toIdx,0,moved);
+	state.dataModified = true;
+	renderApp();
+}
+function onAssetDragStart(event, assetId){
+	dragAssetId = assetId;
+	event.dataTransfer.effectAllowed = "move";
+	const row = event.target.closest("tr");
+	if(row) row.classList.add("dragging");
+}
+function onAssetDragOver(event){
+	event.preventDefault();
+	event.dataTransfer.dropEffect = "move";
+	document.querySelectorAll(".drag-over").forEach(el=>el.classList.remove("drag-over"));
+	event.currentTarget.classList.add("drag-over");
+}
+function onAssetDragLeave(event){
+	event.currentTarget.classList.remove("drag-over");
+}
+function onAssetDrop(event, targetAssetId){
+	event.preventDefault();
+	event.currentTarget.classList.remove("drag-over");
+	reorderAsset(dragAssetId, targetAssetId);
+	dragAssetId = null;
+}
+function onAssetDragEnd(){
+	document.querySelectorAll(".dragging").forEach(el=>el.classList.remove("dragging"));
+	document.querySelectorAll(".drag-over").forEach(el=>el.classList.remove("drag-over"));
+	dragAssetId = null;
+}
+function moveAsset(assetId, direction){
+	const assets = state.data.assets;
+	const idx = assets.findIndex(a=>a.id===assetId);
+	if(idx===-1) return;
+	const newIdx = idx + direction;
+	if(newIdx<0 || newIdx>=assets.length) return;
+	const [moved] = assets.splice(idx,1);
+	assets.splice(newIdx,0,moved);
+	state.dataModified = true;
+	renderApp();
+}
+function sortAssets(field, direction){
+	const valueOf = (asset)=> field==='typ'
+		? ((state.data.typen[asset.typ]||{}).label || asset.typ)
+		: asset.name;
+	state.data.assets.sort((a,b)=>{
+		const cmp = valueOf(a).localeCompare(valueOf(b), 'de', {sensitivity:'base'});
+		return direction==='desc' ? -cmp : cmp;
+	});
+	state.dataModified = true;
+	renderApp();
+}
+function deleteAsset(assetId){
+	const bucket = state.current.ergebnisse[assetId];
+	const hasUnsavedData = bucket && ((bucket.kommentar||"").trim() || Object.values(bucket.felder||{}).some(f=>f.wert || f.kommentar));
+	const msg = hasUnsavedData
+		? "Dieses Asset hat noch ungespeicherte Eingaben in der aktuellen Erfassung \u2013 die gehen dabei verloren. Bereits gespeicherte Eins\u00e4tze in der Historie bleiben unber\u00fchrt. Trotzdem l\u00f6schen?"
+		: "Asset wirklich l\u00f6schen? Bereits gespeicherte Eins\u00e4tze in der Historie bleiben unber\u00fchrt.";
+	if(!confirm(msg)) return;
+	state.data.assets = state.data.assets.filter(a=>a.id!==assetId);
+	delete state.current.ergebnisse[assetId];
+	delete state.commentOpen[assetId];
+	state.dataModified = true;
+	renderApp();
+}
+function clearAllAssets(){
+	if(!state.data.assets.length) return;
+	const hasUnsavedData = Object.values(state.current.ergebnisse).some(a=>(a.kommentar||"").trim() || Object.values(a.felder||{}).some(f=>f.wert || f.kommentar));
+	const msg = hasUnsavedData
+		? "Es gibt noch ungespeicherte Eingaben in der aktuellen Erfassung – die gehen dabei verloren. Bereits gespeicherte Einsätze in der Historie bleiben unberührt. Wirklich ALLE Assets unwiderruflich löschen?"
+		: "Wirklich ALLE Assets unwiderruflich löschen? Bereits gespeicherte Einsätze in der Historie bleiben unberührt.";
+	if(!confirm(msg)) return;
+	state.data.assets = [];
+	state.current.ergebnisse = {};
+	state.commentOpen = {};
+	state.dataModified = true;
+	toast("Alle Assets gelöscht.");
+	renderApp();
+}
+function addAsset(){
+	const nameInput = document.getElementById("new-asset-name");
+	const typSelect = document.getElementById("new-asset-typ");
+	const name = (nameInput.value||"").trim();
+	if(!name){ toast("Bitte Namen eingeben."); return; }
+	if(!typSelect.value){ toast("Bitte zuerst einen Anlagentyp anlegen."); return; }
+	if(assetNameExistsCI(name)){ toast(`Asset "${name}" existiert bereits.`); return; }
+	const existing = new Set(state.data.assets.map(a=>a.id));
+	state.data.assets.push({ id: slugify(name, existing), name, typ: typSelect.value });
+	state.dataModified = true;
+	renderApp();
+}
+
+/* ============================== DATEI LADEN / SPEICHERN ============================== */
+/* Eine Wartungsdatei enth\u00e4lt die Definitionen (Vertrag/Anlagentypen/
+   Antworttypen/Assets) plus die aktuelle Erfassung unter "erfassung" -
+   ein Snapshot pro Wartung. Der Import l\u00e4dt genau diesen Stand, ohne
+   irgendetwas zu leeren; "Neue Wartung starten" leert die Erfassung
+   bei Bedarf separat und bewusst. */
+function onFileLoad(evt){
+	const file = evt.target.files[0];
+	if(!file) return;
+	const reader = new FileReader();
+	reader.onload = ()=>{
+		try{
+			const parsed = JSON.parse(reader.result);
+			if(!parsed.assets || !parsed.typen || !parsed.antwortTypen){
+				toast("Datei sieht nicht wie eine g\u00fcltige Wartungsdatei aus.");
+				return;
+			}
+			const erfassung = parsed.erfassung;
+			delete parsed.erfassung;
+			parsed.techniker = parsed.techniker || [];
+			state.data = parsed;
+			state.current = erfassung || leererEinsatz();
+			state.commentOpen = {};
+			state.filterTechniker = "";
+			state.fileName = file.name;
+			state.dataModified = false;
+			toast("Datei geladen: "+file.name);
+			renderApp();
+		}catch(err){
+			toast("Fehler beim Lesen der Datei: "+err.message);
+		}
+	};
+	reader.readAsText(file);
+}
+
+function downloadData(){
+	syncFormFields();
+	const exportData = Object.assign({}, state.data, { erfassung: state.current });
+	const blob = new Blob([JSON.stringify(exportData, null, 2)], {type:"application/json"});
+	const url = URL.createObjectURL(blob);
+	const a = document.createElement("a");
+	const datum = (state.current.datum||new Date().toISOString().slice(0,10));
+	const nr = (state.data.vertrag && state.data.vertrag.nr) ? state.data.vertrag.nr : "wartung";
+	a.href = url;
+	a.download = `wartungsprotokoll_${nr}_${datum}.json`;
+	document.body.appendChild(a);
+	a.click();
+	document.body.removeChild(a);
+	URL.revokeObjectURL(url);
+}
+
+/* ============================== DRUCKANSICHT ============================== */
+function farbeSymbol(f){
+	return {good:"\u2713", warn:"\u26a0", bad:"\u2715", neutral:"\u2013"}[f] || "\u2013";
+}
+
+function buildPrintHTML(einsatz){
+	const v = state.data.vertrag || {};
+	let assetsHtml = "";
+	state.data.assets.forEach(asset=>{
+		const erg = einsatz.ergebnisse[asset.id];
+		if(!erg) return;
+		const typLabel = erg.typLabelCache || (state.data.typen[asset.typ]||{}).label || "";
+		const assetKommentar = (erg.kommentar||"").trim();
+		let rows = "";
+		Object.entries(erg.felder||{}).forEach(([feldId,f])=>{
+			const farbe = VALID_FARBEN.includes(f.wertFarbeCache) ? f.wertFarbeCache : "neutral";
+			const hasWert = !!(f.wertLabelCache || f.wert);
+			rows += `<tr>
+				<td>${esc(f.feldTextCache||feldId)}</td>
+				<td class="pp-wert pp-${farbe}">${hasWert?`<span class="pp-symbol">${farbeSymbol(farbe)}</span> ${esc(f.wertLabelCache||f.wert)}`:"\u2013"}</td>
+				<td>${esc(f.kommentar||"")}</td>
+			</tr>`;
+		});
+		if(!rows && !assetKommentar && !erg.abgeschlossen) return;
+		assetsHtml += `<div class="pp-asset">
+			<h3>${esc(erg.assetNameCache||asset.name)} <span style="font-weight:400;color:#666;">(${esc(typLabel)})</span>${erg.abgeschlossen ? ` <span style="font-weight:400;font-size:12px;color:#666;">\u2013 Wartung abgeschlossen</span>` : ""}</h3>
+			${assetKommentar ? `<p class="pp-asset-note"><b>Notiz:</b> ${esc(assetKommentar)}</p>` : ""}
+			${rows ? `<table class="pp-table">
+				<thead><tr><th style="width:45%;">Pr\u00fcfpunkt</th><th style="width:20%;">Bewertung</th><th>Bemerkung</th></tr></thead>
+				<tbody>${rows}</tbody>
+			</table>` : ""}
+		</div>`;
+	});
+
+	return `<div class="pp-page">
+		<div class="pp-head">
+			<div>
+				<h1>Wartungsprotokoll</h1>
+				<div class="sub">Vertrag-Nr.: ${esc(v.nr||"")} \u00b7 ${esc(v.ag||"")} / ${esc(v.an||"")}</div>
+			</div>
+			<div class="sub">${esc(einsatz.datum||"")}</div>
+		</div>
+		<div class="pp-meta">
+			<div><b>Standort</b>${esc(v.standort||"")}</div>
+			<div><b>Techniker/in</b>${esc(einsatz.techniker||"")}</div>
+			<div><b>Uhrzeit</b>${esc(einsatz.uhrzeitVon||"\u2013")} \u2013 ${esc(einsatz.uhrzeitBis||"\u2013")}</div>
+			<div><b>Wartungsart</b>${einsatz.wartungsart==='vor_ort'?'Vor Ort':(einsatz.wartungsart==='remote'?'Remote':'\u2013')}</div>
+		</div>
+		<div style="font-size:11.5px;color:#666;margin:-6px 0 14px;">Legende: <span class="pp-symbol">\u2713</span> unauff\u00e4llig \u00b7 <span class="pp-symbol">\u26a0</span> Hinweis \u00b7 <span class="pp-symbol">\u2715</span> kritisch \u00b7 <span class="pp-symbol">\u2013</span> neutral</div>
+		${assetsHtml || '<p style="color:#666;font-size:12px;">Keine Pr\u00fcfpunkte erfasst.</p>'}
+		<div class="pp-closing">
+			<div class="pp-asset">
+				<h3>Allgemeine Feststellungen</h3>
+				<p style="font-size:12.5px;min-height:34px;white-space:pre-line;">${esc(einsatz.allgemein && einsatz.allgemein.feststellungen || "\u2013")}</p>
+				<p style="font-size:12.5px;">Ersatzteile ben\u00f6tigt: ${einsatz.allgemein && einsatz.allgemein.ersatzteile==='ja'?'Ja':(einsatz.allgemein && einsatz.allgemein.ersatzteile==='nein'?'Nein':'\u2013')}
+					&nbsp;&nbsp;|&nbsp;&nbsp; Folgetermin: ${esc(einsatz.allgemein && einsatz.allgemein.folgetermin || "\u2013")}</p>
+			</div>
+			${unterschriftDrucken() ? `<div class="pp-sign">
+				<div>Unterschrift Techniker/in, Datum</div>
+				<div>Unterschrift Kunde / Standortverantwortlicher, Datum</div>
+			</div>` : ""}
+		</div>
+	</div>`;
+}
+
+function printCurrent(){
+	syncFormFields();
+	document.getElementById("print-area").innerHTML = buildPrintHTML(state.current);
+	window.print();
+}
+
+/* ---- Blanko-Formular (Erfassung auf Papier) ----
+   Leeres Formular aus den aktuell geladenen Definitionen (Assets/
+   Prüfpunkte/Antwortoptionen), zum Ankreuzen/Ausfüllen von Hand
+   vor Ort, unabhängig vom aktuellen elektronischen Erfassungsstand. */
+function buildBlankFormHTML(){
+	const v = state.data.vertrag || {};
+	let assetsHtml = "";
+	state.data.assets.forEach(asset=>{
+		const typ = state.data.typen[asset.typ];
+		if(!typ || !typ.felder.length) return;
+		let rows = "";
+		typ.felder.forEach(feld=>{
+			const antwortTyp = state.data.antwortTypen[feld.antwortTyp];
+			const optionsHtml = antwortTyp
+				? antwortTyp.optionen.map(o=>`<span class="pp-checkbox">☐ ${esc(o.label)}</span>`).join("")
+				: '<span style="color:#a12e23;">⚠ Antworttyp fehlt</span>';
+			rows += `<tr>
+				<td>${esc(feld.text)}</td>
+				<td>${optionsHtml}</td>
+				<td class="pp-blank-cell"></td>
+			</tr>`;
+		});
+		assetsHtml += `<div class="pp-asset">
+			<h3>${esc(asset.name)} <span style="font-weight:400;color:#666;">(${esc(typ.label)})</span></h3>
+			<div class="pp-block-check">☐ <b>Abgeschlossen</b></div>
+			<div style="font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:#666;margin:0 0 3px;">Notiz</div>
+			<div class="pp-blank-area" style="min-height:28px;"></div>
+			<table class="pp-table">
+				<thead><tr><th style="width:34%;">Prüfpunkt</th><th style="width:36%;">Bewertung (ankreuzen)</th><th>Bemerkung</th></tr></thead>
+				<tbody>${rows}</tbody>
+			</table>
+		</div>`;
+	});
+
+	return `<div class="pp-page">
+		<div class="pp-head">
+			<div>
+				<h1>Wartungsprotokoll</h1>
+				<div class="sub">Vertrag-Nr.: ${esc(v.nr||"")} · ${esc(v.ag||"")} / ${esc(v.an||"")}</div>
+			</div>
+			<div class="sub">Blanko-Formular</div>
+		</div>
+		<div class="pp-meta">
+			<div><b>Standort</b>${esc(v.standort||"")}</div>
+			<div><b>Datum</b><span class="pp-fillline"></span></div>
+			<div><b>Techniker/in</b><span class="pp-fillline"></span></div>
+			<div><b>Uhrzeit von / bis</b><span class="pp-fillline"></span></div>
+		</div>
+		${assetsHtml || '<p style="color:#666;font-size:12px;">Keine Assets/Prüfpunkte definiert.</p>'}
+		<div class="pp-closing">
+			<div class="pp-asset">
+				<h3>Allgemeine Feststellungen</h3>
+				<div class="pp-blank-area"></div>
+				<p style="font-size:12.5px;">Ersatzteile benötigt: ☐ Ja &nbsp;&nbsp; ☐ Nein &nbsp;&nbsp;&nbsp; Folgetermin: <span class="pp-fillline" style="min-width:160px;"></span></p>
+			</div>
+			${unterschriftDrucken() ? `<div class="pp-sign">
+				<div>Unterschrift Techniker/in, Datum</div>
+				<div>Unterschrift Kunde / Standortverantwortlicher, Datum</div>
+			</div>` : ""}
+		</div>
+	</div>`;
+}
+function printBlankForm(){
+	document.getElementById("print-area").innerHTML = buildBlankFormHTML();
+	window.print();
+}
+
+/* ============================== HELPERS ============================== */
+/* Kleine Inline-SVG-Icons statt Emoji - immer einfarbig (currentColor),
+   kein externer Font/CDN nötig (Single-File-HTML bleibt ohne Abhängigkeiten). */
+function iconMsg(){
+	return '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M4 4h16v12H8l-4 4V4z"/></svg>';
+}
+function iconWarn(){
+	return '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M12 3l10 18H2z"/><line x1="12" y1="9" x2="12" y2="14"/><line x1="12" y1="17" x2="12" y2="17.01"/></svg>';
+}
+function esc(s){
+	return String(s==null?"":s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function escAttr(s){ return esc(s).replace(/'/g,"&#39;"); }
+
+let toastTimer=null;
+function toast(msg){
+	const t = document.getElementById("toast");
+	t.textContent = msg;
+	t.classList.add("show");
+	clearTimeout(toastTimer);
+	toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+
+/* ============================== START ============================== */
+renderApp();
+
+if("serviceWorker" in navigator){
+	window.addEventListener("load", ()=>{
+		navigator.serviceWorker.register("sw.js").catch(()=>{});
+	});
+}
+</script>
+<script src="assets/cookie-consent.js"></script>
+</body>
+</html>
