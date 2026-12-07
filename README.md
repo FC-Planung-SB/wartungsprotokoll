@@ -1,5 +1,7 @@
 # Wartungsprotokoll
 
+**Live-Version:** <https://fc-planung-sb.github.io/wartungsprotokoll/> (GitHub Pages)
+
 Eine einzelne, vollständig clientseitige HTML-Datei (HTML+CSS+JS inline,
 keine externen Abhängigkeiten, kein Backend) für die Erfassung von
 Wartungseinsätzen: Formular mit dynamisch ladbaren Definitionen
@@ -18,6 +20,7 @@ datenschutz.html                Datenschutz-Platzhalter, siehe "Rechtliches"
 assets/cookie-consent.js       Cookie-Consent-Banner (vanilla JS, keine Dependencies)
 schema/wartungsdatei.schema.json  JSON Schema der Wartungsdatei (.json Speichern/Laden)
 schema/beispiel-wartungsdatei.json  Beispieldatei passend zum Schema
+CLAUDE.md                      Arbeitsregeln für Claude Code (Git Flow, Datenformat)
 .github/workflows/html-lint.yml  HTML-Lint-Check (siehe unten)
 .htmlvalidate.json             Konfiguration für html-validate
 ```
